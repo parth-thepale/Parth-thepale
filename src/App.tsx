@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { PROFILE, PROJECTS, ProjectItem, RESUME_HIGHLIGHTS } from './data/portfolio';
+import { PROFILE, PROJECTS, ProjectItem } from './data/portfolio';
 import { SIGNATURE_PATH_D, SIGNATURE_VIEWBOX } from './data/signatureMark';
 import { MixedTitle } from './components/MixedTitle';
 import { StaggerText } from './components/StaggerText';
@@ -82,7 +82,6 @@ export function App() {
   const infoReveal = useRevealInView<HTMLDivElement>(0.14);
   const becauseReveal = useRevealInView<HTMLDivElement>(0.18);
   const workHeadingReveal = useRevealInView<HTMLElement>(0.2);
-  const resumeReveal = useRevealInView<HTMLElement>(0.14);
   const footerReveal = useRevealInView<HTMLElement>(0.12);
   const driveScrollToRef = useRef<(destY: number) => void>(() => {});
 
@@ -414,7 +413,13 @@ export function App() {
     const destY =
       id === 'top'
         ? 0
-        : Math.max(0, Math.min(maxScroll, targetEl.getBoundingClientRect().top + window.scrollY));
+        : Math.max(
+            0,
+            Math.min(
+              maxScroll,
+              targetEl.getBoundingClientRect().top + window.scrollY - (id === 'resume' ? 96 : 0)
+            )
+          );
 
     if (!motionEnabled) {
       window.scrollTo({ top: destY, behavior: 'auto' });
@@ -767,80 +772,9 @@ export function App() {
             onSelectProject={setSelectedProject}
           />
         </section>
-
-        {/* SECTION 4.5: RESUME PDF DOWNLOAD */}
-        <section
-          id="resume"
-          ref={resumeReveal.ref}
-          className={`section__resume padding-global ${
-            resumeReveal.visible ? 'in-view' : ''
-          }`}
-        >
-          <div className={`line ${resumeReveal.visible ? 'is-drawn' : ''}`} />
-          <div className="resume-grid">
-            <div className="resume-intro-col">
-              <h2 className="micro-label reveal-up">
-                <MixedTitle text="RESUME" accentLetters={[]} />
-              </h2>
-              <h3 className="resume-title reveal-up" style={{ transitionDelay: '70ms' }}>
-                <MixedTitle text="FULL DOSSIER" accentLetters={['O']} />
-              </h3>
-              <p className="resume-copy reveal-up" style={{ transitionDelay: '140ms' }}>
-                {PROFILE.resumeSummary}
-              </p>
-              <div className="resume-actions reveal-up" style={{ transitionDelay: '210ms' }}>
-                <a
-                  href={PROFILE.resumeUrl}
-                  download={PROFILE.resumeFileName}
-                  className="button-097"
-                >
-                  <span className="button-097__text">
-                    <MixedTitle text="DOWNLOAD PDF" accentLetters={['O']} />
-                  </span>
-                  <span className="button-097__dot" aria-hidden="true" />
-                  <span className="button-097__hover" aria-hidden="true">
-                    GET RESUME
-                  </span>
-                </a>
-
-                <StaggerLink
-                  href={PROFILE.resumeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  text="OPEN IN NEW TAB"
-                  accentLetters={['O']}
-                  className="resume-open-link"
-                />
-              </div>
-            </div>
-
-            <div className="resume-ledger-col">
-              <dl className="ledger-list">
-                {RESUME_HIGHLIGHTS.map((row, idx) => (
-                  <div
-                    key={row.term}
-                    className="stats-wrapper"
-                    style={{ transitionDelay: `${idx * 70}ms` }}
-                  >
-                    <div
-                      className={`line is-top ${resumeReveal.visible ? 'is-drawn' : ''}`}
-                      style={{ transitionDelay: `${idx * 70}ms` }}
-                    />
-                    <dt>
-                      <MixedTitle text={row.term} accentLetters={['O']} />
-                    </dt>
-                    <dd>
-                      <MixedTitle text={row.val} accentLetters={row.accents} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </section>
       </main>
 
-      {/* SECTION 5: FOOTER WITH OBSIDIAN 3D MONOGRAM & MARQUEE */}
+      {/* SECTION 5: FOOTER WITH RESUME BAR, OBSIDIAN 3D MONOGRAM & MARQUEE */}
       <footer
         id="contact"
         ref={footerReveal.ref}
@@ -855,6 +789,43 @@ export function App() {
               <MixedTitle text={PROFILE.portfolioLabel} accentLetters={['O']} />
             </span>
           </div>
+
+          <section id="resume" className="footer-resume padding-global" aria-label="Resume">
+            <div className={`line ${footerReveal.visible ? 'is-drawn' : ''}`} />
+            <div className="footer-resume-row reveal-up" style={{ transitionDelay: '90ms' }}>
+              <div className="footer-resume-heading">
+                <span className="micro-label">RESUME</span>
+                <h2 className="footer-resume-title">
+                  <MixedTitle text="CURRICULUM VITAE" accentLetters={[]} />
+                </h2>
+              </div>
+
+              <div className="footer-resume-actions">
+                <a
+                  href={PROFILE.resumeUrl}
+                  download={PROFILE.resumeFileName}
+                  className="button-097"
+                >
+                  <span className="button-097__text">
+                    <MixedTitle text="DOWNLOAD PDF" accentLetters={['O']} />
+                  </span>
+                  <span className="button-097__dot" aria-hidden="true" />
+                  <span className="button-097__hover" aria-hidden="true">
+                    GET PDF
+                  </span>
+                </a>
+
+                <StaggerLink
+                  href={PROFILE.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  text="OPEN IN NEW TAB"
+                  accentLetters={['O']}
+                  className="footer-resume-link"
+                />
+              </div>
+            </div>
+          </section>
 
           <div className="footer-sculpture-stage">
             <Monogram3D motionEnabled={motionEnabled} />
