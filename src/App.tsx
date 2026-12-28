@@ -542,9 +542,6 @@ export function App() {
           <div id="top" className="section__header padding-global">
             <div className="header-top">
               <span className="micro-label reveal-item reveal-delay-1">
-                {PROFILE.domainLabel}
-              </span>
-              <span className="micro-label reveal-item reveal-delay-2">
                 <MixedTitle text={PROFILE.portfolioLabel} accentLetters={['O']} />
               </span>
             </div>
@@ -577,7 +574,7 @@ export function App() {
               <h1 ref={heroWordmarkRef} className="hero-wordmark">
                 <span className="hero-wordmark-primary">
                   <StaggerText
-                    text="PARTHTHEPALE"
+                    text="PARTH"
                     accentLetters={['A']}
                     revealed={preloaderDone}
                     delayMs={140}
@@ -891,9 +888,9 @@ export function App() {
 
             <div className="marquee-advanced" aria-hidden="true">
               <div ref={marqueeTrackRef} className="marquee-track">
-                {[0, 1, 2, 3].map((copy) => (
+                {[0, 1, 2, 3, 4, 5].map((copy) => (
                   <span key={copy} className="marquee-text">
-                    <MixedTitle text="PARTHTHEPALE" accentLetters={['A']} />
+                    <MixedTitle text="PARTH" accentLetters={['A']} />
                     <span className="text-color-orange">.DEV</span>
                     <span className="marquee-gap">&nbsp;&nbsp;</span>
                   </span>

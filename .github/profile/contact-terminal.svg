@@ -63,16 +63,20 @@
 
   <line x1="36" y1="246" x2="1164" y2="246" stroke="#E7E1D7" stroke-opacity="0.16" />
 
-  <!-- Scrolling PARTHTHEPALE.DEV Marquee -->
+  <!-- Scrolling PARTH.DEV Marquee -->
   <g clip-path="url(#marqueeClip)">
     <g>
       <animateTransform attributeName="transform" type="translate" from="0 0" to="-980 0" dur="18s" repeatCount="indefinite" />
       <text x="20" y="324" fill="#E7E1D7" font-family="Inter, -apple-system, sans-serif" font-size="88" font-weight="400" letter-spacing="-4">
-        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTHTHEP<tspan font-family="Georgia, serif" font-style="italic">A</tspan>LE<tspan fill="#F34213">.DEV</tspan>
+        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTH<tspan fill="#F34213">.DEV</tspan>
         &#160;&#160;
-        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTHTHEP<tspan font-family="Georgia, serif" font-style="italic">A</tspan>LE<tspan fill="#F34213">.DEV</tspan>
+        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTH<tspan fill="#F34213">.DEV</tspan>
         &#160;&#160;
-        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTHTHEP<tspan font-family="Georgia, serif" font-style="italic">A</tspan>LE<tspan fill="#F34213">.DEV</tspan>
+        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTH<tspan fill="#F34213">.DEV</tspan>
+        &#160;&#160;
+        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTH<tspan fill="#F34213">.DEV</tspan>
+        &#160;&#160;
+        P<tspan font-family="Georgia, serif" font-style="italic">A</tspan>RTH<tspan fill="#F34213">.DEV</tspan>
       </text>
     </g>
   </g>
