@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://parth-thepale.vercel.app/sitemap.xml

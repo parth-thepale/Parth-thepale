@@ -53,9 +53,11 @@ const CARD_FRAGMENT_SHADER = `
 
     vec2 corner = abs(vUv - 0.5) * 2.0;
     float d = length(max(corner - vec2(0.96, 0.94), 0.0));
-    float alpha = 1.0 - smoothstep(0.028, 0.05, d);
+    float cornerAlpha = 1.0 - smoothstep(0.028, 0.05, d);
+    // Smoothly dissolve panels wrapping behind the 4-item cyclic arc
+    float arcFade = 1.0 - smoothstep(1.55, 1.95, dist);
 
-    gl_FragColor = vec4(color, alpha);
+    gl_FragColor = vec4(color, cornerAlpha * arcFade);
   }
 `;
 
@@ -240,13 +242,16 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       if (!container) return;
       const w = container.clientWidth || 1280;
       const h = container.clientHeight || 720;
-      const aspect = w / h;
+      const aspect = w / Math.max(1, h);
       const fov = w < 640 ? 48 : 40;
       camera.aspect = aspect;
       camera.fov = fov;
       const halfRad = (fov * Math.PI) / 360;
-      const minZForWidth = 4.95 / (2 * Math.tan(halfRad) * Math.max(0.68, aspect));
-      camera.position.z = Math.max(w < 640 ? 6.9 : 5.55, minZForWidth);
+      const tanHalf = Math.tan(halfRad);
+      // Fit both width and height cleanly across ultrawide, laptop, tablet, and mobile viewports
+      const minZForWidth = 6.2 / (2 * tanHalf * Math.max(0.62, aspect));
+      const minZForHeight = 4.55 / (2 * tanHalf);
+      camera.position.z = Math.max(w < 640 ? 6.8 : 5.55, minZForWidth, minZForHeight);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
@@ -348,7 +353,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
         const mat = mesh.material as THREE.ShaderMaterial;
         mat.uniforms.uOffset.value = rel;
         mat.uniforms.uTime.value = now * 0.001;
-        mesh.visible = Math.abs(rel) < 2.6;
+        mesh.visible = Math.abs(rel) < 1.96;
       });
 
       renderer.render(scene, camera);
@@ -433,6 +438,26 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
           {currentProject.index}/{String(total).padStart(2, '0')}
         </span>
       </div>
+
+      {/* Semantic crawlable project catalog for search engines and screen readers */}
+      <ul className="sr-only" aria-label="Selected live projects">
+        {projects.map((project) => (
+          <li key={project.id}>
+            <h4>{project.title}</h4>
+            <p>
+              {project.category} ({project.year}) — {project.summary}
+            </p>
+            {project.liveUrl && (
+              <a href={project.liveUrl} target="_blank" rel="noreferrer">
+                {project.title} live application
+              </a>
+            )}
+            <a href={project.repoUrl} target="_blank" rel="noreferrer">
+              {project.title} GitHub repository
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

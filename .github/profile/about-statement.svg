@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="100%" fill="none">
+  <defs>
+    <linearGradient id="waveGrad" x1="-40%" y1="0%" x2="40%" y2="0%">
+      <stop offset="0%" stop-color="#E7E1D7" />
+      <stop offset="62%" stop-color="#E7E1D7" />
+      <stop offset="76%" stop-color="#F34213" />
+      <stop offset="92%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <animate attributeName="x1" values="-40%;20%;-40%" dur="8s" repeatCount="indefinite" />
+      <animate attributeName="x2" values="40%;140%;40%" dur="8s" repeatCount="indefinite" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="620" rx="16" fill="#0B0B0B" />
+  <rect x="0.75" y="0.75" width="1198.5" height="618.5" rx="15.25" stroke="#E7E1D7" stroke-opacity="0.12" stroke-width="1.5" />
+
+  <!-- Top Info Spec Ledger -->
+  <text x="36" y="54" fill="#E7E1D7" font-family="Inter, -apple-system, sans-serif" font-size="11.5" font-weight="500" letter-spacing="1.2">
+    AB<tspan font-family="Georgia, serif" font-style="italic">O</tspan>UT
+  </text>
+
+  <g transform="translate(360, 36)">
+    <!-- Row 1 -->
+    <line x1="0" y1="0" x2="804" y2="0" stroke="#E7E1D7" stroke-opacity="0.16" />
+    <text x="0" y="25" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.9">FOCUS</text>
+    <text x="804" y="25" text-anchor="end" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="400" letter-spacing="0.6">FULL-STACK WEB, DEVELOPER TOOLS &amp; AI WORKFLOWS</text>
+
+    <!-- Row 2 -->
+    <line x1="0" y1="42" x2="804" y2="42" stroke="#E7E1D7" stroke-opacity="0.16" />
+    <text x="0" y="67" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.9">EDUCATI<tspan font-family="Georgia, serif" font-style="italic">O</tspan>N</text>
+    <text x="804" y="67" text-anchor="end" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="400" letter-spacing="0.6">B.TECH CSE (AI), ZENITH SCH<tspan font-family="Georgia, serif" font-style="italic">OO</tspan>L <tspan font-family="Georgia, serif" font-style="italic">O</tspan>F AI (2026-2030)</text>
+
+    <!-- Row 3 -->
+    <line x1="0" y1="84" x2="804" y2="84" stroke="#E7E1D7" stroke-opacity="0.16" />
+    <text x="0" y="109" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.9">TIMEZ<tspan font-family="Georgia, serif" font-style="italic">O</tspan>NE</text>
+    <text x="804" y="109" text-anchor="end" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="400" letter-spacing="0.6">IST / GURGAON, INDIA</text>
+
+    <!-- Row 4 -->
+    <line x1="0" y1="126" x2="804" y2="126" stroke="#E7E1D7" stroke-opacity="0.16" />
+    <text x="0" y="151" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.9">AVAILABILITY</text>
+    <text x="804" y="151" text-anchor="end" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="400" letter-spacing="0.6"><tspan font-family="Georgia, serif" font-style="italic">O</tspan>PEN T<tspan font-family="Georgia, serif" font-style="italic">O</tspan> SWE &amp; FR<tspan font-family="Georgia, serif" font-style="italic">O</tspan>NT-END INTERNSHIPS</text>
+
+    <!-- Row 5 -->
+    <line x1="0" y1="168" x2="804" y2="168" stroke="#E7E1D7" stroke-opacity="0.16" />
+    <text x="0" y="193" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.9">GITHUB</text>
+    <text x="804" y="193" text-anchor="end" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="400" letter-spacing="0.6">16+ PUBLIC REP<tspan font-family="Georgia, serif" font-style="italic">O</tspan>SIT<tspan font-family="Georgia, serif" font-style="italic">O</tspan>RIES <tspan font-family="Georgia, serif" font-style="italic">O</tspan>N GITHUB</text>
+
+    <!-- Signature button-097 -->
+    <g transform="translate(0, 214)">
+      <rect width="144" height="40" rx="8" fill="#F34213" />
+      <text x="18" y="24" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="0.8">
+        VIEW W<tspan font-family="Georgia, serif" font-style="italic">O</tspan>RK
+      </text>
+      <circle cx="122" cy="20" r="3.5" fill="#E7E1D7" />
+    </g>
+  </g>
+
+  <!-- Kinetic Gradient Wave Statement -->
+  <g transform="translate(36, 362)">
+    <text x="0" y="0" fill="url(#waveGrad)" font-family="Inter, -apple-system, sans-serif" font-size="56" font-weight="400" letter-spacing="-2.4">
+      I BUILD APPS THAT
+    </text>
+    <text x="0" y="58" fill="url(#waveGrad)" font-family="Inter, -apple-system, sans-serif" font-size="56" font-weight="400" letter-spacing="-2.4">
+      STAND <tspan font-family="Georgia, serif" font-style="italic">O</tspan>UT, <tspan font-family="Georgia, serif" font-style="italic">O</tspan>NLINE
+    </text>
+    <text x="0" y="116" fill="url(#waveGrad)" font-family="Inter, -apple-system, sans-serif" font-size="56" font-weight="400" letter-spacing="-2.4">
+      AND BEY<tspan font-family="Georgia, serif" font-style="italic">O</tspan>ND
+    </text>
+  </g>
+
+  <!-- Divider + BECAUSE 2-Column Bio -->
+  <line x1="36" y1="504" x2="1164" y2="504" stroke="#E7E1D7" stroke-opacity="0.16" />
+  <text x="36" y="538" fill="#E7E1D7" font-family="Inter, sans-serif" font-size="11" font-weight="500" letter-spacing="1.1">
+    BECAUSE
+  </text>
+  <text x="380" y="538" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    I’m a Computer Science &amp; Engineering (AI) builder in
+  </text>
+  <text x="380" y="558" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    Gurgaon, India. I combine interface craft, full-stack
+  </text>
+  <text x="380" y="578" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    engineering, and multi-agent AI to ship sharp products.
+  </text>
+
+  <text x="790" y="538" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    From architecture to responsive execution and local-first
+  </text>
+  <text x="790" y="558" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    AI tooling across TypeScript, React, Python, and WebGL,
+  </text>
+  <text x="790" y="578" fill="#E7E1D7" fill-opacity="0.88" font-family="Inter, sans-serif" font-size="13" font-weight="400">
+    every interaction is built to feel deliberate and fast.
+  </text>
+</svg>

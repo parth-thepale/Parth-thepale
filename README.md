@@ -1,83 +1,57 @@
 <div align="center">
   <a href="https://parth-thepale.vercel.app">
-    <img src="./.github/profile/hero-dossier.svg" alt="Parth Thepale Portfolio Dossier Banner" width="100%" />
+    <img src="./.github/profile/hero-dossier.svg" alt="Parth Thepale — Software &amp; AI Builder (Portfolio 2026)" width="100%" />
   </a>
 
   <p>
-    <a href="https://parth-thepale.vercel.app"><strong>Interactive 3D Portfolio</strong></a>
+    <a href="https://parth-thepale.vercel.app"><strong>PORTFOLIO 2026</strong></a>
     &nbsp;&middot;&nbsp;
-    <a href="https://repology.vercel.app">Repology</a>
+    <a href="https://repology.vercel.app">REPOLOGY</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://techknow-six.vercel.app">TechKnow</a>
+    <a href="https://techknow-six.vercel.app">TECHKNOW</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://learnmate-landing.web.app">LearnMate</a>
+    <a href="https://learnmate-landing.web.app">LEARNMATE</a>
     &nbsp;&middot;&nbsp;
-    <a href="https://www.linkedin.com/in/parth-thepale-32864b3a2">LinkedIn</a>
+    <a href="https://audora-event.vercel.app">AUDORA</a>
     &nbsp;&middot;&nbsp;
-    <a href="mailto:parth.24one@gmail.com">parth.24one@gmail.com</a>
+    <a href="https://www.linkedin.com/in/parth-thepale-32864b3a2">LINKEDIN</a>
+    &nbsp;&middot;&nbsp;
+    <a href="mailto:parth.24one@gmail.com">MAIL</a>
   </p>
 </div>
 
----
-
-First-year **B.Tech Computer Science & Engineering (Artificial Intelligence)** student at **Zenith School of AI (K.R. Mangalam University)** in Gurgaon, India. I focus on building practical web applications, open-source developer tools, and local-first AI agent workflows that run fast and solve concrete user problems.
-
 <br />
 
 <div align="center">
-  <img src="./.github/profile/shipped-systems.svg" alt="Shipped Systems Architecture Overview" width="100%" />
+  <a href="https://parth-thepale.vercel.app/#about">
+    <img src="./.github/profile/about-statement.svg" alt="About Parth Thepale — I build apps that stand out, online and beyond" width="100%" />
+  </a>
 </div>
 
 <br />
 
-### Selected Shipments
-
-| Project | Domain | Stack | Live / Source | Summary |
-| :--- | :--- | :--- | :--- | :--- |
-| **Portfolio 2026** | Creative 3D Web | React, TypeScript, Three.js, Vite | [parth-thepale.vercel.app](https://parth-thepale.vercel.app) | Interactive 3D curved project cylinder, extruded metallic `P` sculpture, and kinetic darkroom UI. |
-| **Repology** | Developer Tool | JavaScript, Vite, GitHub API, DOMPurify | [repology.vercel.app](https://repology.vercel.app) / [Repo](https://github.com/parth-thepale/Repology) | Dark-mode GitHub repository explorer with 30m quota caching, offline snapshot, and OSS program filters. |
-| **TechKnow 2.0** | News Radar | JavaScript, HTML5, CSS3, RSS | [techknow-six.vercel.app](https://techknow-six.vercel.app) / [Repo](https://github.com/parth-thepale/TechKnow) | "Signal Over Noise" aggregator tracking 470+ tech stories across 8 categories, 8 regions, and 17 feeds. |
-| **LearnMate** | Multi-Agent EdTech | TypeScript, AI Agents, Firebase | [learnmate-landing.web.app](https://learnmate-landing.web.app) / [Repo](https://github.com/parth-thepale/learnmate-finale-forked) | JEE & NEET study platform coordinating five specialized AI agents with mind maps and quizzes. |
-| **Audora** | Reading & Audio UI | TypeScript, Responsive Web, Vercel | [audora-event.vercel.app](https://audora-event.vercel.app) | Book library and audio-listening tracker built around chapter progress and daily focus. |
-| **OCR.it** | WASM / Agent Skill | TypeScript, WebAssembly, Web Workers | [GitHub](https://github.com/parth-thepale/OCR.it) | Zero-egress client-side OCR (`local-agent-ocr`) with spatial Markdown reconstruction and `SKILL.md`. |
-| **SpendL** | Personal Finance | Python, FastAPI, React, SQLAlchemy | [GitHub](https://github.com/parth-thepale/SpendL) | Daily expense command center featuring JWT authentication, receipt OCR scanning, and budget tracking. |
-| **AI PDF Chatbot** | Document RAG | Python, LangChain, ChromaDB, Gradio | [GitHub](https://github.com/parth-thepale/AI-PDF-Chatbot) | Natural-language PDF Q&A interface combining ChromaDB embeddings and Hugging Face models. |
-
-<br />
-
 <div align="center">
-  <img src="./.github/profile/stack-spectrum.svg" alt="Technical Stack Matrix" width="100%" />
+  <a href="https://parth-thepale.vercel.app/#work">
+    <img src="./.github/profile/work-carousel.svg" alt="Selected Live Work — Repology, TechKnow, LearnMate, Audora" width="100%" />
+  </a>
 </div>
 
 <br />
 
-<details>
-  <summary><strong>01 / AI Workflows, Notebooks &amp; Additional Experiments</strong></summary>
-  <br />
+| # | Project | Discipline | Stack | Live / Source | Summary |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **01** | **REPOLOGY** | DevTool / GitHub Explorer | JavaScript (ES6+), Vite, GitHub API, DOMPurify | [Live App](https://repology.vercel.app) &middot; [Repo](https://github.com/parth-thepale/Repology) | Dark-mode GitHub orientation platform with 30m quota caching, offline snapshot, and open-source filters. |
+| **02** | **TECHKNOW** | Intelligence / Web App | JavaScript (ES6+), HTML5, CSS3, Open RSS | [Live App](https://techknow-six.vercel.app) &middot; [Repo](https://github.com/parth-thepale/TechKnow) | Minimal "Signal Over Noise" tech radar aggregating 470+ stories across 8 categories, 8 regions, and 17 feeds. |
+| **03** | **LEARNMATE** | Multi-Agent AI / Platform | TypeScript, AI Agents, Firebase Hosting | [Live App](https://learnmate-landing.web.app) &middot; [Repo](https://github.com/parth-thepale/learnmate-finale-forked) | Class 11–12 JEE &amp; NEET workspace orchestrating five specialized AI agents, mind maps, and quizzes. |
+| **04** | **AUDORA** | Product UI / Reading | TypeScript, Responsive UI, Vercel | [Live App](https://audora-event.vercel.app) &middot; [Profile](https://github.com/parth-thepale) | Active reading and audio-listening workspace turning book collections into chapter-by-chapter progress. |
 
-  - **Memory AI Study Assistant** ([Repo](https://github.com/parth-thepale/Memory_AI_Study_Asssistant)): AI study assistant built with Python, Google Gemini API, and Streamlit, tested via Google Colab and ngrok.
-  - **AI Social Media Content Generator** ([Repo](https://github.com/parth-thepale/AI_Social_Media_Content_Generator)): Python + Google Gemini API caption and social post workflow with customizable prompt structures.
-  - **CampusConnect (`Camconn`)** ([Repo](https://github.com/parth-thepale/CampusConnect)): TypeScript campus web application in active development.
-  - **Life.EXE** *(Private Repository)*: TypeScript personal web and content project connected to the Life.exe short-form educational series.
-
-</details>
+<br />
 
 <details>
-  <summary><strong>02 / Open-Source Evaluations &amp; Coursework (Zenith School of AI)</strong></summary>
+  <summary><strong>RUN THIS PORTFOLIO LOCALLY</strong> &nbsp;&mdash;&nbsp; <code>parth-thepale.vercel.app</code></summary>
   <br />
 
-  - **LedgerMatch** ([Repo](https://github.com/parth-thepale/ledgermatch-opensource)): Python payment-ledger and reconciliation evaluation project.
-  - **RewardBook** ([Repo](https://github.com/parth-thepale/RewardBook-Open-Source-Evaluation)): Python rewards-points rules engine evaluation handling promotions, refunds, duplicate events, and repeat-transaction alerts.
-  - **Restro Code**: Hand-written terminal restaurant management system in pure Python (menu management, order tracking, and billing without AI-generated code).
-  - **ZSAI_FSD &amp; FSD_ZSAI** ([Repo](https://github.com/parth-thepale/ZSAI_FSD)): HTML5, CSS3, and full-stack web development coursework at Zenith School of AI.
-
-</details>
-
-<details>
-  <summary><strong>03 / Portfolio Repository Guide (Run Locally)</strong></summary>
-  <br />
-
-  This repository also houses the source code for **[parth-thepale.vercel.app](https://parth-thepale.vercel.app)** (`React + TypeScript + Three.js + Vite`).
+  Built with **React 19**, **TypeScript**, **Three.js**, and **Vite** (`#0B0B0B` canvas, `#E7E1D7` cream type, `#F34213` orange accents, `Inter` + italic `Playfair Display`).
 
   ```bash
   git clone https://github.com/parth-thepale/Parth-thepale.git
@@ -86,16 +60,17 @@ First-year **B.Tech Computer Science & Engineering (Artificial Intelligence)** s
   npm run dev
   ```
 
-  - `src/components/WorkCylinder3D.tsx`: Concave Three.js curved cylinder gallery with custom optical RGB edge dispersion shader and real deployment captures.
-  - `src/components/Monogram3D.tsx`: Interactive Three.js extruded `P` sculpture lit with portrait-sampled cyan, crimson, and amber rim lights.
-  - `src/components/EmberTrail.tsx`: Canvas 2D dual-spectrum pointer trail respecting `prefers-reduced-motion` and a global motion pause toggle.
+  - `src/components/WorkCylinder3D.tsx`: Interactive 3D curved glass showcase with custom chromatic shader &amp; live project previews.
+  - `src/components/Monogram3D.tsx`: Extruded 3D obsidian signature sculpture generated via `SVGLoader` with procedural studio reflections.
+  - `src/components/StaggerText.tsx` / `StaggerLink.tsx`: Character-masked entrance staggers and dual-layer orange hover wipes.
+  - `src/components/EmberTrail.tsx`: Blurred `#F34213` pointer trail and spring-damped cursor dot.
 
 </details>
 
 <br />
 
 <div align="center">
-  <a href="https://parth-thepale.vercel.app">
-    <img src="./.github/profile/contact-terminal.svg" alt="Contact Parth Thepale" width="100%" />
+  <a href="https://parth-thepale.vercel.app/#contact">
+    <img src="./.github/profile/contact-terminal.svg" alt="Contact Parth Thepale — +91 91826 10796 | parth.24one@gmail.com" width="100%" />
   </a>
 </div>

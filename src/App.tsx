@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { PROFILE, PROJECTS, ProjectItem } from './data/portfolio';
+import { SIGNATURE_PATH_D, SIGNATURE_VIEWBOX } from './data/signatureMark';
 import { MixedTitle } from './components/MixedTitle';
 import { StaggerText } from './components/StaggerText';
 import { StaggerLink } from './components/StaggerLink';
@@ -15,8 +16,8 @@ const STATEMENT_LINES = [
   ['AND', 'BEYOND'],
 ];
 
-function useRevealInView(threshold = 0.16) {
-  const ref = useRef<HTMLDivElement | null>(null);
+function useRevealInView<T extends HTMLElement = HTMLElement>(threshold = 0.16) {
+  const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -60,16 +61,24 @@ export function App() {
   const [heroParallaxY, setHeroParallaxY] = useState(0);
   const [statementProgress, setStatementProgress] = useState(motionEnabled ? 0 : 1);
   const [marqueeSpeedBoost, setMarqueeSpeedBoost] = useState(0);
+  const [workParallaxY, setWorkParallaxY] = useState(0);
 
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
   const statementRef = useRef<HTMLElement | null>(null);
+  const workHeadingRef = useRef<HTMLElement | null>(null);
   const lastScrollRef = useRef({ y: 0, t: performance.now() });
+  const targetScrollRef = useRef(0);
+  const currentScrollRef = useRef(0);
+  const smoothScrollRafRef = useRef(0);
+  const isDrivingScrollRef = useRef(false);
+  const lastDrivenYRef = useRef(0);
 
-  const infoReveal = useRevealInView(0.14);
-  const becauseReveal = useRevealInView(0.18);
-  const workHeadingReveal = useRevealInView(0.2);
-  const footerReveal = useRevealInView(0.12);
+  const infoReveal = useRevealInView<HTMLDivElement>(0.14);
+  const becauseReveal = useRevealInView<HTMLDivElement>(0.18);
+  const workHeadingReveal = useRevealInView<HTMLElement>(0.2);
+  const footerReveal = useRevealInView<HTMLElement>(0.12);
+  const driveScrollToRef = useRef<(destY: number) => void>(() => {});
 
   // Brief editorial preloader sequence matching tomdekoning.work
   useEffect(() => {
@@ -119,19 +128,18 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Scroll choreography: navbar dock, portrait morph, hero parallax, statement wave, marquee boost
+  // Smooth damped inertial scroll + scroll-driven choreography
   useEffect(() => {
     let decayTimer = 0;
 
-    const updateOnScroll = () => {
-      const y = window.scrollY;
+    const updateScrollEffects = (y: number) => {
       const vh = window.innerHeight || 900;
 
       // Dock navbar to top after leaving initial hero fold
       setNavDockedTop(y > Math.min(260, vh * 0.28));
 
       // Parallax on hero display headline
-      setHeroParallaxY(motionEnabled ? Math.min(90, y * 0.1) : 0);
+      setHeroParallaxY(motionEnabled ? Math.min(96, y * 0.11) : 0);
 
       // Continuous portrait transition across #header (Hero -> #info)
       const headerEl = headerRef.current;
@@ -150,33 +158,158 @@ export function App() {
         setStatementProgress(motionEnabled ? Math.max(0, Math.min(1, rawWave)) : 1);
       }
 
-      // Subtle marquee scroll-velocity boost
+      // Subtle floating depth on giant WORK heading
+      const workEl = workHeadingRef.current;
+      if (workEl && motionEnabled) {
+        const rect = workEl.getBoundingClientRect();
+        const centered = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+        setWorkParallaxY(Math.max(-36, Math.min(36, centered * 28)));
+      } else {
+        setWorkParallaxY(0);
+      }
+
+      // Marquee scroll-velocity boost
       const now = performance.now();
       const dt = Math.max(16, now - lastScrollRef.current.t);
       const velocity = Math.abs(y - lastScrollRef.current.y) / dt;
       lastScrollRef.current = { y, t: now };
-      setMarqueeSpeedBoost(Math.min(1.8, velocity * 0.6));
+      setMarqueeSpeedBoost(Math.min(2.2, velocity * 0.72));
 
       window.clearTimeout(decayTimer);
-      decayTimer = window.setTimeout(() => setMarqueeSpeedBoost(0), 140);
+      decayTimer = window.setTimeout(() => setMarqueeSpeedBoost(0), 160);
     };
 
-    updateOnScroll();
-    window.addEventListener('scroll', updateOnScroll, { passive: true });
-    window.addEventListener('resize', updateOnScroll, { passive: true });
+    const getMaxScroll = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    let lastStepTime = performance.now();
+    const runSmoothScroll = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastStepTime) * 0.001));
+      lastStepTime = now;
+
+      const target = Math.max(0, Math.min(getMaxScroll(), targetScrollRef.current));
+      targetScrollRef.current = target;
+
+      // Editorial damped inertia (~135ms lag feel matching Locomotive Scroll)
+      const factor = 1 - Math.exp(-7.4 * dt);
+      const next = currentScrollRef.current + (target - currentScrollRef.current) * factor;
+      const diff = Math.abs(target - next);
+
+      if (diff < 0.35) {
+        currentScrollRef.current = target;
+        lastDrivenYRef.current = target;
+        window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior });
+        updateScrollEffects(target);
+        isDrivingScrollRef.current = false;
+        smoothScrollRafRef.current = 0;
+        return;
+      }
+
+      currentScrollRef.current = next;
+      lastDrivenYRef.current = next;
+      window.scrollTo({ top: next, behavior: 'instant' as ScrollBehavior });
+      updateScrollEffects(next);
+      smoothScrollRafRef.current = requestAnimationFrame(runSmoothScroll);
+    };
+
+    const ensureSmoothLoop = () => {
+      if (smoothScrollRafRef.current) return;
+      isDrivingScrollRef.current = true;
+      lastStepTime = performance.now();
+      smoothScrollRafRef.current = requestAnimationFrame(runSmoothScroll);
+    };
+
+    driveScrollToRef.current = (destY: number) => {
+      if (!isDrivingScrollRef.current) {
+        currentScrollRef.current = window.scrollY;
+      }
+      targetScrollRef.current = Math.max(0, Math.min(getMaxScroll(), destY));
+      ensureSmoothLoop();
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!motionEnabled || menuOpen || selectedProject) return;
+      if (e.ctrlKey || e.metaKey) return;
+
+      const targetEl = e.target instanceof Element ? e.target : null;
+      if (targetEl?.closest('.project-modal-panel, .menu-overlay')) return;
+      if (
+        targetEl?.closest('.glass-carousel__canvas') &&
+        Math.abs(e.deltaX) > Math.abs(e.deltaY)
+      ) {
+        return;
+      }
+
+      let deltaY = e.deltaY;
+      if (e.deltaMode === 1) deltaY *= 36;
+      else if (e.deltaMode === 2) deltaY *= window.innerHeight * 0.85;
+      if (Math.abs(deltaY) < 0.01) return;
+
+      e.preventDefault();
+      if (!isDrivingScrollRef.current) {
+        currentScrollRef.current = window.scrollY;
+        targetScrollRef.current = window.scrollY;
+      }
+      targetScrollRef.current = Math.max(
+        0,
+        Math.min(getMaxScroll(), targetScrollRef.current + deltaY)
+      );
+      ensureSmoothLoop();
+    };
+
+    const onNativeScroll = () => {
+      const y = window.scrollY;
+      // Sync immediately if user dragged scrollbar, used keyboard, touch swipe, or script scrolled
+      if (!isDrivingScrollRef.current || Math.abs(y - lastDrivenYRef.current) > 4) {
+        if (smoothScrollRafRef.current) {
+          cancelAnimationFrame(smoothScrollRafRef.current);
+          smoothScrollRafRef.current = 0;
+        }
+        isDrivingScrollRef.current = false;
+        currentScrollRef.current = y;
+        targetScrollRef.current = y;
+        updateScrollEffects(y);
+      }
+    };
+
+    const onResize = () => {
+      targetScrollRef.current = Math.min(getMaxScroll(), targetScrollRef.current);
+      updateScrollEffects(window.scrollY);
+    };
+
+    currentScrollRef.current = window.scrollY;
+    targetScrollRef.current = window.scrollY;
+    updateScrollEffects(window.scrollY);
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('scroll', onNativeScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
       window.clearTimeout(decayTimer);
-      window.removeEventListener('scroll', updateOnScroll);
-      window.removeEventListener('resize', updateOnScroll);
+      if (smoothScrollRafRef.current) cancelAnimationFrame(smoothScrollRafRef.current);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', onNativeScroll);
+      window.removeEventListener('resize', onResize);
     };
-  }, [motionEnabled]);
+  }, [motionEnabled, menuOpen, selectedProject]);
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: motionEnabled ? 'smooth' : 'auto' });
+    const targetEl = document.getElementById(id);
+    if (!targetEl) return;
+
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const destY =
+      id === 'top'
+        ? 0
+        : Math.max(0, Math.min(maxScroll, targetEl.getBoundingClientRect().top + window.scrollY));
+
+    if (!motionEnabled) {
+      window.scrollTo({ top: destY, behavior: 'auto' });
+      return;
     }
+
+    driveScrollToRef.current(destY);
   };
 
   // Pre-index all characters grouped by word so mobile wraps cleanly at word boundaries only
@@ -239,10 +372,18 @@ export function App() {
             scrollToSection('top');
           }}
         >
-          <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <svg
+            viewBox={SIGNATURE_VIEWBOX}
+            className="nav-brand-svg"
+            aria-hidden="true"
+          >
             <path
-              d="M8 5H20C24 5 26 7.5 26 11V13C26 16.5 24 19 20 19H14V27H8V5ZM14 10.2V14H19C20.2 14 21 13.2 21 12V11.8C21 10.7 20.2 10.2 19 10.2H14Z"
+              fillRule="evenodd"
+              d={SIGNATURE_PATH_D}
               fill="currentColor"
+              stroke="currentColor"
+              strokeWidth="12"
+              strokeLinejoin="round"
             />
           </svg>
         </a>
@@ -530,7 +671,10 @@ export function App() {
 
         {/* SECTION 3: WORK HEADING */}
         <section
-          ref={workHeadingReveal.ref}
+          ref={(node) => {
+            workHeadingReveal.ref.current = node;
+            workHeadingRef.current = node;
+          }}
           className={`section__work-heading padding-global ${
             workHeadingReveal.visible ? 'in-view' : ''
           }`}
@@ -539,7 +683,14 @@ export function App() {
             WHAT <MixedTitle text="YOU'RE" accentLetters={['O']} /> HERE{' '}
             <MixedTitle text="FOR" accentLetters={['O']} /> (I GUESS)
           </p>
-          <h2 className="heading-extreme">
+          <h2
+            className="heading-extreme"
+            style={{
+              transform: motionEnabled
+                ? `translate3d(0, ${workParallaxY}px, 0)`
+                : 'none',
+            }}
+          >
             <StaggerText
               text="WORK"
               accentLetters={['O']}
