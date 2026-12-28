@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { MixedTitle } from './MixedTitle';
+import { StaggerLink } from './StaggerLink';
 
 interface MenuOverlayProps {
   open: boolean;
@@ -31,7 +31,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({
 
     const timer = window.setTimeout(() => {
       firstLinkRef.current?.focus();
-    }, 30);
+    }, 60);
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -49,40 +49,40 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({
     };
   }, [open, onClose, triggerRef]);
 
-  if (!open) return null;
-
   return (
     <div
       id="site-nav-overlay"
-      className="menu-overlay"
+      className={`menu-overlay ${open ? 'is-open' : ''}`}
       role="dialog"
       aria-modal="true"
+      aria-hidden={!open}
       aria-label="Primary navigation"
     >
       <div className="menu-overlay-backdrop" onClick={onClose} aria-hidden="true" />
       <nav className="menu-overlay-nav" aria-label="Section links">
         <ul className="menu-overlay-list">
           {NAV_LINKS.map((item, idx) => (
-            <li key={item.id}>
-              <a
-                ref={idx === 0 ? firstLinkRef : undefined}
+            <li
+              key={item.id}
+              className="menu-overlay-item"
+              style={{ transitionDelay: open ? `${90 + idx * 55}ms` : '0ms' }}
+            >
+              <StaggerLink
                 href={`#${item.id}`}
+                text={item.label}
+                accentLetters={item.accents}
+                stepMs={22}
+                tabIndex={open ? 0 : -1}
                 className="menu-overlay-link"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate(item.id);
                 }}
-              >
-                <span className="menu-link-inner" data-text={item.label}>
-                  <MixedTitle text={item.label} accentLetters={item.accents} />
-                </span>
-              </a>
+                ref={idx === 0 ? firstLinkRef : undefined}
+              />
             </li>
           ))}
         </ul>
-        <p className="menu-overlay-hint">
-          PRESS ESC TO CLOSE OR SELECT A SECTION
-        </p>
       </nav>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ProjectItem } from '../data/portfolio';
+import { MixedTitle } from './MixedTitle';
 
 interface WorkCylinder3DProps {
   projects: ProjectItem[];
@@ -14,7 +15,6 @@ const CARD_VERTEX_SHADER = `
   void main() {
     vUv = uv;
     vec3 pos = position;
-    // Concave cylinder wrap along horizontal x
     float angle = pos.x * 0.24;
     pos.z += (1.0 - cos(angle)) * uBend;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -29,9 +29,9 @@ const CARD_FRAGMENT_SHADER = `
 
   void main() {
     float dist = abs(uOffset);
-    float shift = min(0.022, dist * 0.0085);
+    float shift = min(0.032, dist * 0.013);
 
-    // Optical cyan-red lens chromatic fringe on side panels
+    // Chromatic glass refraction on neighboring curved panels
     vec2 uvR = clamp(vUv + vec2(shift, 0.0), 0.002, 0.998);
     vec2 uvG = clamp(vUv, 0.002, 0.998);
     vec2 uvB = clamp(vUv - vec2(shift, 0.0), 0.002, 0.998);
@@ -41,18 +41,28 @@ const CARD_FRAGMENT_SHADER = `
     float b = texture2D(uMap, uvB).b;
     vec3 color = vec3(r, g, b);
 
-    // Subtle brightness curve so center panel dominates
-    float focus = clamp(1.0 - dist * 0.22, 0.42, 1.0);
-    color *= focus;
+    // Subtle glass specular diagonal sweep & edge border highlight
+    float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
+    float edgeY = smoothstep(0.0, 0.028, vUv.y) * smoothstep(1.0, 0.972, vUv.y);
+    float edgeMask = edgeX * edgeY;
+    float glassRim = (1.0 - edgeMask) * 0.16;
+    float sweep = smoothstep(0.2, 0.85, sin(vUv.x * 2.9 + vUv.y * 1.5 + uTime * 0.35) * 0.5 + 0.5) * 0.05;
 
-    gl_FragColor = vec4(color, 1.0);
+    float focus = clamp(1.0 - dist * 0.22, 0.44, 1.0);
+    color = color * focus + vec3(glassRim + sweep * focus);
+
+    vec2 corner = abs(vUv - 0.5) * 2.0;
+    float d = length(max(corner - vec2(0.96, 0.94), 0.0));
+    float alpha = 1.0 - smoothstep(0.028, 0.05, d);
+
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
 function createCardTexture(project: ProjectItem): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1280;
-  canvas.height = 820;
+  canvas.width = 1440;
+  canvas.height = 900;
   const ctx = canvas.getContext('2d')!;
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -64,63 +74,44 @@ function createCardTexture(project: ProjectItem): THREE.CanvasTexture {
     ctx.fillStyle = project.frameColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Soft studio radial sheen inside the frame
+    // Bright studio radial glow behind the inset mockup so panels pop against #0B0B0B
     const grad = ctx.createRadialGradient(
-      canvas.width * 0.25,
-      canvas.height * 0.2,
+      canvas.width * 0.32,
+      canvas.height * 0.22,
       40,
       canvas.width * 0.5,
-      canvas.height * 0.5,
-      canvas.width * 0.78
+      canvas.height * 0.55,
+      canvas.width * 0.82
     );
-    grad.addColorStop(0, 'rgba(255,255,255,0.14)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+    grad.addColorStop(0, 'rgba(231, 225, 215, 0.34)');
+    grad.addColorStop(0.5, 'rgba(243, 66, 19, 0.14)');
+    grad.addColorStop(1, 'rgba(11, 11, 11, 0.45)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (img) {
-      const padX = 110;
-      const padY = 86;
+      const padX = 136;
+      const padY = 112;
       const targetW = canvas.width - padX * 2;
       const targetH = canvas.height - padY * 2;
 
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 42;
-      ctx.shadowOffsetY = 20;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+      ctx.shadowBlur = 50;
+      ctx.shadowOffsetY = 24;
 
-      // Rounded frame clip
-      const r = 18;
+      const r = 14;
       ctx.beginPath();
-      ctx.moveTo(padX + r, padY);
-      ctx.lineTo(padX + targetW - r, padY);
-      ctx.quadraticCurveTo(padX + targetW, padY, padX + targetW, padY + r);
-      ctx.lineTo(padX + targetW, padY + targetH - r);
-      ctx.quadraticCurveTo(padX + targetW, padY + targetH, padX + targetW - r, padY + targetH);
-      ctx.lineTo(padX + r, padY + targetH);
-      ctx.quadraticCurveTo(padX, padY + targetH, padX, padY + targetH - r);
-      ctx.lineTo(padX, padY + r);
-      ctx.quadraticCurveTo(padX, padY, padX + r, padY);
-      ctx.closePath();
-      ctx.fillStyle = '#0B0D12';
+      ctx.roundRect(padX, padY, targetW, targetH, r);
+      ctx.fillStyle = '#0B0B0B';
       ctx.fill();
       ctx.restore();
 
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(padX + r, padY);
-      ctx.lineTo(padX + targetW - r, padY);
-      ctx.quadraticCurveTo(padX + targetW, padY, padX + targetW, padY + r);
-      ctx.lineTo(padX + targetW, padY + targetH - r);
-      ctx.quadraticCurveTo(padX + targetW, padY + targetH, padX + targetW - r, padY + targetH);
-      ctx.lineTo(padX + r, padY + targetH);
-      ctx.quadraticCurveTo(padX, padY + targetH, padX, padY + targetH - r);
-      ctx.lineTo(padX, padY + r);
-      ctx.quadraticCurveTo(padX, padY, padX + r, padY);
-      ctx.closePath();
+      ctx.roundRect(padX, padY, targetW, targetH, r);
       ctx.clip();
 
-      // Cover scaling for clean full-frame fit
       const imgAspect = img.naturalWidth / Math.max(1, img.naturalHeight);
       const boxAspect = targetW / targetH;
       let sx = 0;
@@ -137,8 +128,8 @@ function createCardTexture(project: ProjectItem): THREE.CanvasTexture {
       ctx.drawImage(img, sx, sy, sw, sh, padX, padY, targetW, targetH);
       ctx.restore();
     } else {
-      ctx.fillStyle = 'rgba(244,241,234,0.85)';
-      ctx.font = '700 44px sans-serif';
+      ctx.fillStyle = 'rgba(231, 225, 215, 0.9)';
+      ctx.font = '500 52px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(project.title, canvas.width / 2, canvas.height / 2);
     }
@@ -175,7 +166,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
   };
 
   const step = (delta: number) => {
-    goTo(targetIndexRef.current + delta);
+    goTo(Math.round(targetIndexRef.current) + delta);
   };
 
   useEffect(() => {
@@ -199,8 +190,8 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     }
 
     setWebglSupported(true);
-    const width = container.clientWidth || 1000;
-    const height = container.clientHeight || 460;
+    const width = container.clientWidth || 1280;
+    const height = container.clientHeight || 720;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = '100%';
@@ -210,22 +201,23 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0, 7.6);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    camera.position.set(0, 0, 5.8);
 
-    const geometry = new THREE.PlaneGeometry(4.85, 3.05, 36, 12);
+    const geometry = new THREE.PlaneGeometry(6.1, 3.8, 44, 18);
     const textures = projects.map((p) => createCardTexture(p));
 
     const meshes = projects.map((_, idx) => {
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uMap: { value: textures[idx] },
-          uBend: { value: 1.8 },
+          uBend: { value: 2.35 },
           uOffset: { value: 0 },
           uTime: { value: 0 },
         },
         vertexShader: CARD_VERTEX_SHADER,
         fragmentShader: CARD_FRAGMENT_SHADER,
+        transparent: true,
       });
       const mesh = new THREE.Mesh(geometry, mat);
       mesh.userData = { index: idx };
@@ -241,19 +233,20 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     let dragStartX = 0;
     let dragStartTarget = 0;
     let movedDist = 0;
+    let wheelCooldown = 0;
     let rafId = 0;
 
     const handleResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 1000;
-      const h = container.clientHeight || 460;
+      const w = container.clientWidth || 1280;
+      const h = container.clientHeight || 720;
       const aspect = w / h;
-      const fov = w < 640 ? 46 : 38;
+      const fov = w < 640 ? 48 : 40;
       camera.aspect = aspect;
       camera.fov = fov;
       const halfRad = (fov * Math.PI) / 360;
-      const minZForWidth = 5.4 / (2 * Math.tan(halfRad) * Math.max(0.65, aspect));
-      camera.position.z = Math.max(w < 640 ? 8.2 : 7.0, minZForWidth);
+      const minZForWidth = 4.95 / (2 * Math.tan(halfRad) * Math.max(0.68, aspect));
+      camera.position.z = Math.max(w < 640 ? 6.9 : 5.55, minZForWidth);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
@@ -270,7 +263,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       if (!isDragging) return;
       const dx = e.clientX - dragStartX;
       movedDist = Math.max(movedDist, Math.abs(dx));
-      const sensitivity = container.clientWidth < 640 ? 220 : 320;
+      const sensitivity = container.clientWidth < 640 ? 200 : 300;
       targetIndexRef.current = dragStartTarget - dx / sensitivity;
       const normalized = ((Math.round(targetIndexRef.current) % total) + total) % total;
       if (normalized !== activeIndexRef.current) {
@@ -288,7 +281,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
         // Ignore if capture already released
       }
 
-      if (movedDist < 8) {
+      if (movedDist < 12) {
         const rect = container.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -299,7 +292,6 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
           if (hitIndex === activeIndexRef.current) {
             onSelectProject(projects[hitIndex]);
           } else {
-            // Compute shortest cyclic delta to clicked side card
             let delta = hitIndex - activeIndexRef.current;
             if (delta > total / 2) delta -= total;
             if (delta < -total / 2) delta += total;
@@ -311,6 +303,17 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       }
     };
 
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 12) {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - wheelCooldown > 280) {
+          wheelCooldown = now;
+          step(e.deltaX > 0 ? 1 : -1);
+        }
+      }
+    };
+
     const resizeObs = new ResizeObserver(() => handleResize());
     resizeObs.observe(container);
     window.addEventListener('resize', handleResize);
@@ -318,27 +321,28 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
+    container.addEventListener('wheel', onWheel, { passive: false });
 
     let lastTime = performance.now();
     const animate = () => {
       const now = performance.now();
       const dt = Math.min(0.16, Math.max(0.004, (now - lastTime) * 0.001));
       lastTime = now;
-      const lerpAlpha = 1 - Math.exp(-12 * dt);
+      const lerpAlpha = 1 - Math.exp(-10.5 * dt);
       virtualIdx += (targetIndexRef.current - virtualIdx) * lerpAlpha;
-      if (Math.abs(targetIndexRef.current - virtualIdx) < 0.002) {
+      if (Math.abs(targetIndexRef.current - virtualIdx) < 0.0015) {
         virtualIdx = targetIndexRef.current;
       }
       const radius = 8.4;
 
       meshes.forEach((mesh, idx) => {
         let rel = idx - virtualIdx;
-        // Wrap around cyclic cylinder cleanly
         rel = ((((rel + total / 2) % total) + total) % total) - total / 2;
 
-        const theta = rel * 0.68;
+        const theta = rel * 0.78;
         mesh.position.x = Math.sin(theta) * radius;
         mesh.position.z = (Math.cos(theta) - 1) * radius;
+        mesh.position.y = Math.sin(now * 0.0011 + idx * 0.7) * 0.02;
         mesh.rotation.y = -theta;
 
         const mat = mesh.material as THREE.ShaderMaterial;
@@ -360,6 +364,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
+      container.removeEventListener('wheel', onWheel);
       geometry.dispose();
       textures.forEach((t) => t.dispose());
       meshes.forEach((m) => (m.material as THREE.ShaderMaterial).dispose());
@@ -369,26 +374,49 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
 
   const currentProject = projects[activeIndex] ?? projects[0];
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelectProject(currentProject);
+    }
+  };
+
   return (
-    <div className="work-stage-wrapper">
-      <div className="work-active-meta">
-        <h3 className="work-active-title">{currentProject.title}</h3>
-        <p className="work-active-category">{currentProject.category}</p>
+    <div className="glass-carousel">
+      <div className="glass-carousel__caption" key={currentProject.id}>
+        <h3 className="glass-carousel__title">
+          <MixedTitle text={currentProject.title} accentLetters={['O']} />
+        </h3>
+        <p className="glass-carousel__category">{currentProject.category}</p>
       </div>
 
       {webglSupported && motionEnabled ? (
         <div
           ref={stageRef}
-          className="work-webgl-stage"
-          aria-label="Interactive 3D curved project showcase. Drag sideways or use the controls below."
+          tabIndex={0}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Interactive 3D curved project showcase. Drag sideways, use left or right arrow keys to browse, and press Enter or click the centered project to view details."
+          data-cursor="grab"
+          className="glass-carousel__canvas"
+          onKeyDown={handleKeyDown}
         />
       ) : (
         <div className="work-static-stage">
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             className="work-static-card"
             style={{ backgroundColor: currentProject.frameColor }}
             onClick={() => onSelectProject(currentProject)}
+            onKeyDown={handleKeyDown}
+            aria-label={`Inspect ${currentProject.title}. Use left and right arrow keys to switch projects.`}
           >
             <img
               src={currentProject.image}
@@ -396,69 +424,14 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
               width={1200}
               height={760}
             />
-          </button>
+          </div>
         </div>
       )}
 
-      <div className="work-controls-bar">
-        <button
-          type="button"
-          className="work-nav-btn"
-          onClick={() => step(-1)}
-          aria-label="Previous project"
-        >
-          PREV
-        </button>
-
-        <div className="work-counter-group">
-          <span className="work-counter">
-            {currentProject.index} / {String(total).padStart(2, '0')}
-          </span>
-          <div className="work-dots" role="tablist" aria-label="Select project slide">
-            {projects.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === activeIndex}
-                aria-label={`Show ${p.title}`}
-                className={`work-dot-btn ${idx === activeIndex ? 'is-active' : ''}`}
-                onClick={() => {
-                  let delta = idx - activeIndexRef.current;
-                  if (delta > total / 2) delta -= total;
-                  if (delta < -total / 2) delta += total;
-                  goTo(Math.round(targetIndexRef.current) + delta);
-                }}
-              >
-                {p.index}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="work-nav-btn"
-          onClick={() => step(1)}
-          aria-label="Next project"
-        >
-          NEXT
-        </button>
-      </div>
-
-      <div className="work-inspect-row">
-        <button
-          type="button"
-          className="cta-flip-button"
-          onClick={() => onSelectProject(currentProject)}
-        >
-          <span className="cta-face cta-face-front">
-            INSPECT {currentProject.title} <span className="cta-dot" aria-hidden="true" />
-          </span>
-          <span className="cta-face cta-face-back" aria-hidden="true">
-            OPEN CASE STUDY
-          </span>
-        </button>
+      <div className="glass-carousel__counter" aria-live="polite">
+        <span key={currentProject.index} className="glass-carousel__counter-val">
+          {currentProject.index}/{String(total).padStart(2, '0')}
+        </span>
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export const PROFILE = {
   portfolioLabel: 'PORTFOLIO 2026',
   role: 'COMPUTER SCIENCE (AI) | SOFTWARE & AI BUILDER',
   location: 'Gurgaon, India',
-  timezoneLabel: 'DEL / IST',
+  timezoneLabel: 'IST',
   phone: '+91 91826 10796',
   phoneHref: 'tel:+919182610796',
   email: 'parth.24one@gmail.com',
@@ -33,25 +33,11 @@ export const PROFILE = {
   heroTagline: 'I build sharp web apps, developer tools, and AI workflows that ship.',
   education: 'B.TECH CSE (AI), ZENITH SCHOOL OF AI (2026-2030)',
   availability: 'OPEN TO SWE & FRONT-END INTERNSHIPS',
-  publicReposNote: '16 PUBLIC REPOSITORIES ON GITHUB',
+  publicReposNote: '16+ PUBLIC REPOSITORIES ON GITHUB',
   bioLeft:
-    'First-year B.Tech Computer Science & Engineering (Artificial Intelligence) student at Zenith School of AI (K.R. Mangalam University) in Gurgaon, India.',
+    'I’m a Computer Science & Engineering (AI) builder based in Gurgaon, India. I bring interface craft, full-stack engineering, and multi-agent AI together to ship products that stand out and feel effortless wherever they run.',
   bioRight:
-    'Focused on shipping practical web applications, open-source developer tools, and local-first AI agent workflows across TypeScript, JavaScript, Python, and cloud runtimes.',
-  stackGroups: [
-    {
-      label: 'LANGUAGES',
-      items: ['Python', 'TypeScript', 'JavaScript (ES6+)', 'HTML5', 'CSS3'],
-    },
-    {
-      label: 'AI & AGENTS',
-      items: ['Google Gemini API', 'LangChain', 'ChromaDB', 'Hugging Face', 'Gradio', 'Streamlit', 'Local OCR'],
-    },
-    {
-      label: 'CLOUD & TOOLS',
-      items: ['Cloud Firestore', 'Supabase', 'Git & GitHub', 'Vercel', 'Netlify', 'Railway', 'DOMPurify'],
-    },
-  ],
+    'From product architecture to responsive frontend execution and local-first AI tooling, I build across TypeScript, React, Python, and cloud runtimes—turning complex workflows into sharp, memorable experiences.',
 };
 
 export const PROJECTS: ProjectItem[] = [
@@ -62,8 +48,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'DEVTOOL / GITHUB EXPLORER',
     year: '2026',
     image: '/projects/repology.png',
-    frameColor: '#0A2736',
-    accentColor: '#00CEFF',
+    frameColor: '#0E2430',
+    accentColor: '#F34213',
     summary:
       'Dark-mode GitHub repository orientation platform helping developers map large file trees, setup paths, and open-source entry points before cloning.',
     highlights: [
@@ -83,8 +69,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'INTELLIGENCE / WEB APP',
     year: '2026',
     image: '/projects/techknow.png',
-    frameColor: '#0E1C36',
-    accentColor: '#38BDF8',
+    frameColor: '#121D2E',
+    accentColor: '#F34213',
     summary:
       'Minimal "Signal Over Noise" technology intelligence radar aggregating open technology RSS feeds and regional briefings for rapid scanning.',
     highlights: [
@@ -103,8 +89,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'MULTI-AGENT AI / PLATFORM',
     year: '2026',
     image: '/projects/learnmate.png',
-    frameColor: '#D6C7B2',
-    accentColor: '#E0533C',
+    frameColor: '#CBB89D',
+    accentColor: '#F34213',
     summary:
       'AI-powered study platform for Class 11 and 12 JEE and NEET preparation, co-developed with teammates Harshit and Shreewardhan.',
     highlights: [
@@ -123,8 +109,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'PRODUCT UI / READING',
     year: '2026',
     image: '/projects/audora.png',
-    frameColor: '#C5BBFF',
-    accentColor: '#6D4AFF',
+    frameColor: '#B8ADE8',
+    accentColor: '#F34213',
     summary:
       'Active reading and audio-listening workspace built to turn static book collections into measurable chapter-by-chapter progress.',
     highlights: [
@@ -143,8 +129,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'WASM OCR / AGENT SKILL',
     year: '2026',
     image: '/projects/ocrit-banner.svg',
-    frameColor: '#0A2133',
-    accentColor: '#00CEFF',
+    frameColor: '#0E212E',
+    accentColor: '#F34213',
     summary:
       'Zero-egress, off-main-thread WebAssembly OCR engine (local-agent-ocr) paired with an Open Agent Skill so AI agents read attachments locally.',
     highlights: [
@@ -162,8 +148,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'FINANCE / FULL-STACK',
     year: '2026',
     image: '/projects/spendl-preview.svg',
-    frameColor: '#112722',
-    accentColor: '#2DD4BF',
+    frameColor: '#132622',
+    accentColor: '#F34213',
     summary:
       'Personal finance command center pairing a React TypeScript interface with a Python FastAPI backend for daily expense tracking and receipt OCR.',
     highlights: [
@@ -181,8 +167,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'RAG / VECTOR PIPELINE',
     year: '2026',
     image: '/projects/pdfbot-preview.svg',
-    frameColor: '#2D141C',
-    accentColor: '#FF2A4E',
+    frameColor: '#2B1717',
+    accentColor: '#F34213',
     summary:
       'Retrieval-augmented PDF question-answering pipeline allowing users to upload documents and query contents in natural language.',
     highlights: [

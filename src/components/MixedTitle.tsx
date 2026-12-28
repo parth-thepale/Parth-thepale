@@ -6,7 +6,7 @@ interface MixedTitleProps {
   className?: string;
 }
 
-const DEFAULT_ACCENTS = ['O', 'A'];
+const DEFAULT_ACCENTS = ['O'];
 
 export const MixedTitle: React.FC<MixedTitleProps> = ({
   text,
@@ -14,17 +14,27 @@ export const MixedTitle: React.FC<MixedTitleProps> = ({
   className = '',
 }) => {
   const accentSet = new Set(accentLetters.map((c) => c.toUpperCase()));
+  const tokens = text.split(/( )/);
 
   return (
     <span className={`mixed-title ${className}`}>
-      {Array.from(text).map((ch, idx) => {
-        const isAccent = accentSet.has(ch.toUpperCase());
-        return isAccent ? (
-          <em key={idx} className="mixed-serif-glyph">
-            {ch}
-          </em>
-        ) : (
-          <span key={idx}>{ch}</span>
+      {tokens.map((token, tIdx) => {
+        if (token === ' ') {
+          return <React.Fragment key={tIdx}> </React.Fragment>;
+        }
+        return (
+          <span key={tIdx} className="word-nowrap">
+            {Array.from(token).map((ch, cIdx) => {
+              const isAccent = accentSet.has(ch.toUpperCase());
+              return isAccent ? (
+                <em key={cIdx} className="mixed-serif-glyph">
+                  {ch}
+                </em>
+              ) : (
+                <React.Fragment key={cIdx}>{ch}</React.Fragment>
+              );
+            })}
+          </span>
         );
       })}
     </span>

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ProjectItem } from '../data/portfolio';
+import { MixedTitle } from './MixedTitle';
+import { StaggerLink } from './StaggerLink';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
@@ -16,7 +18,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
     const timer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
-    }, 20);
+    }, 30);
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -43,17 +45,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
       aria-labelledby="project-modal-title"
       onClick={onClose}
     >
-      <div
-        className="project-modal-panel"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="project-modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="project-modal-header">
           <div>
             <p className="project-modal-meta">
               {project.index} / {project.category} / {project.year}
             </p>
             <h3 id="project-modal-title" className="project-modal-title">
-              {project.title}
+              <MixedTitle text={project.title} accentLetters={['O']} />
             </h3>
           </div>
           <button
@@ -106,19 +105,23 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               href={project.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="btn-expressive-primary"
+              className="button-097"
             >
-              VISIT LIVE DEPLOYMENT
+              <span className="button-097__text">VISIT LIVE SITE</span>
+              <span className="button-097__dot" aria-hidden="true" />
+              <span className="button-097__hover" aria-hidden="true">
+                OPEN APP
+              </span>
             </a>
           )}
-          <a
+          <StaggerLink
             href={project.repoUrl}
             target="_blank"
             rel="noreferrer"
-            className="btn-expressive-secondary"
-          >
-            VIEW SOURCE ON GITHUB
-          </a>
+            text="VIEW SOURCE ON GITHUB"
+            accentLetters={['O']}
+            className="project-modal-repo-link"
+          />
         </div>
       </div>
     </div>

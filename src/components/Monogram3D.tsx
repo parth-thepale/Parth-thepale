@@ -5,6 +5,37 @@ interface Monogram3DProps {
   motionEnabled: boolean;
 }
 
+function createStudioReflectionTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#08080a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Crisp studio softboxes + warm orange rim strips so obsidian bevels gleam at rest
+  const warmGlow = ctx.createLinearGradient(0, 120, 180, 256);
+  warmGlow.addColorStop(0, '#F34213');
+  warmGlow.addColorStop(0.6, '#FF8C42');
+  warmGlow.addColorStop(1, '#08080a');
+  ctx.fillStyle = warmGlow;
+  ctx.fillRect(0, 110, 190, 146);
+
+  ctx.fillStyle = '#E7E1D7';
+  ctx.fillRect(320, 18, 140, 26);
+  ctx.fillRect(60, 24, 18, 150);
+
+  ctx.fillStyle = '#A7E8C3';
+  ctx.fillRect(240, 20, 24, 90);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Glossy obsidian 3D "P" monolith catching studio bevel highlights and #F34213 orange rims. */
 export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [fallback, setFallback] = useState(false);
@@ -22,74 +53,80 @@ export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
     }
 
     setFallback(false);
-    const width = container.clientWidth || 380;
-    const height = container.clientHeight || 380;
+    const width = container.clientWidth || 460;
+    const height = container.clientHeight || 460;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.45;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    camera.position.set(0, 0, 5.2);
+    const envTex = createStudioReflectionTexture();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmrem.fromEquirectangular(envTex);
+    scene.environment = envTarget.texture;
 
-    // Sculpted bold geometric "P" outline matching editorial monolith proportions
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    camera.position.set(0, 0, 5.4);
+
     const shape = new THREE.Shape();
-    shape.moveTo(-0.82, -1.28);
-    shape.lineTo(-0.28, -1.28);
-    shape.lineTo(-0.28, -0.22);
-    shape.lineTo(0.32, -0.22);
-    shape.absarc(0.32, 0.52, 0.74, -Math.PI / 2, Math.PI / 2, false);
-    shape.lineTo(-0.82, 1.26);
+    shape.moveTo(-0.84, -1.32);
+    shape.lineTo(-0.24, -1.32);
+    shape.lineTo(-0.24, -0.22);
+    shape.lineTo(0.36, -0.22);
+    shape.absarc(0.36, 0.54, 0.76, -Math.PI / 2, Math.PI / 2, false);
+    shape.lineTo(-0.84, 1.3);
     shape.closePath();
 
     const hole = new THREE.Path();
-    hole.moveTo(-0.28, 0.24);
-    hole.lineTo(0.28, 0.24);
-    hole.absarc(0.28, 0.52, 0.28, -Math.PI / 2, Math.PI / 2, false);
-    hole.lineTo(-0.28, 0.8);
+    hole.moveTo(-0.24, 0.28);
+    hole.lineTo(0.3, 0.28);
+    hole.absarc(0.3, 0.54, 0.26, -Math.PI / 2, Math.PI / 2, false);
+    hole.lineTo(-0.24, 0.8);
     hole.closePath();
     shape.holes.push(hole);
 
     const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.68,
+      depth: 0.78,
       bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.06,
+      bevelThickness: 0.055,
+      bevelSize: 0.04,
       bevelSegments: 5,
-      curveSegments: 28,
+      curveSegments: 32,
     });
     extrudeGeo.center();
 
     const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#181E2B'),
-      metalness: 0.86,
-      roughness: 0.22,
+      color: new THREE.Color('#131317'),
+      metalness: 0.92,
+      roughness: 0.18,
+      envMapIntensity: 2.3,
     });
 
     const mesh = new THREE.Mesh(extrudeGeo, material);
-    mesh.rotation.set(0.2, -0.44, 0.04);
+    mesh.rotation.set(0.24, -0.52, 0.04);
     scene.add(mesh);
 
-    // Over-expressive photo-sampled 4-point studio rim & bevel lighting
-    const ambient = new THREE.AmbientLight('#27354D', 1.4);
+    const ambient = new THREE.AmbientLight('#262321', 1.4);
     scene.add(ambient);
 
-    const cyanRim = new THREE.DirectionalLight('#00CEFF', 5.2);
-    cyanRim.position.set(-3.2, 2.0, 3.2);
-    scene.add(cyanRim);
+    const orangeBlaze = new THREE.DirectionalLight('#F34213', 9.0);
+    orangeBlaze.position.set(-3.8, -1.8, 2.4);
+    scene.add(orangeBlaze);
 
-    const crimsonRim = new THREE.DirectionalLight('#FF2A4E', 4.6);
-    crimsonRim.position.set(3.4, -1.6, 2.6);
-    scene.add(crimsonRim);
+    const amberEdge = new THREE.PointLight('#FF7B3D', 6.4, 16);
+    amberEdge.position.set(-2.2, 1.6, 3.2);
+    scene.add(amberEdge);
 
-    const sunlitTop = new THREE.PointLight('#FF9B42', 6.5, 14);
-    sunlitTop.position.set(0.6, 2.8, 3.6);
-    scene.add(sunlitTop);
+    const studioTop = new THREE.DirectionalLight('#E7E1D7', 4.6);
+    studioTop.position.set(2.8, 3.2, 3.6);
+    scene.add(studioTop);
 
-    const frontSheen = new THREE.PointLight('#BCEFFF', 2.4, 10);
-    frontSheen.position.set(-1.1, 0.4, 4.4);
-    scene.add(frontSheen);
+    const subtleBevel = new THREE.PointLight('#A7E8C3', 2.4, 12);
+    subtleBevel.position.set(1.4, 2.4, 2.8);
+    scene.add(subtleBevel);
 
     let pointerX = 0;
     let pointerY = 0;
@@ -103,24 +140,26 @@ export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
 
     const onResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 380;
-      const h = container.clientHeight || 380;
+      const w = container.clientWidth || 460;
+      const h = container.clientHeight || 460;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
 
     window.addEventListener('resize', onResize);
-    container.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const startTime = performance.now();
     const animate = () => {
       const elapsed = (performance.now() - startTime) * 0.001;
-      const autoY = motionEnabled ? -0.38 + Math.sin(elapsed * 0.7) * 0.28 : -0.4;
-      const autoX = motionEnabled ? 0.16 + Math.cos(elapsed * 0.5) * 0.1 : 0.16;
+      const autoY = motionEnabled ? -0.5 + Math.sin(elapsed * 0.55) * 0.22 : -0.5;
+      const autoX = motionEnabled ? 0.22 + Math.cos(elapsed * 0.42) * 0.08 : 0.22;
+      const floatY = motionEnabled ? Math.sin(elapsed * 0.9) * 0.06 : 0;
 
-      mesh.rotation.y += (autoY + pointerX * 0.48 - mesh.rotation.y) * 0.08;
-      mesh.rotation.x += (autoX + pointerY * 0.32 - mesh.rotation.x) * 0.08;
+      mesh.rotation.y += (autoY + pointerX * 0.35 - mesh.rotation.y) * 0.065;
+      mesh.rotation.x += (autoX + pointerY * 0.22 - mesh.rotation.x) * 0.065;
+      mesh.position.y += (floatY - mesh.position.y) * 0.065;
 
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(animate);
@@ -131,9 +170,12 @@ export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
-      container.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointermove', onPointerMove);
       extrudeGeo.dispose();
       material.dispose();
+      envTex.dispose();
+      envTarget.dispose();
+      pmrem.dispose();
       renderer.dispose();
     };
   }, [motionEnabled]);
