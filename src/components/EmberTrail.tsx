@@ -88,8 +88,8 @@ export const EmberTrail: React.FC<EmberTrailProps> = ({ motionEnabled }) => {
     let dirtyMaxY = 0;
 
     const configureCanvas = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);

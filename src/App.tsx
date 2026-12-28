@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { PROFILE, PROJECTS, ProjectItem } from './data/portfolio';
+import { PROFILE, PROJECTS, ProjectItem, RESUME_HIGHLIGHTS } from './data/portfolio';
 import { SIGNATURE_PATH_D, SIGNATURE_VIEWBOX } from './data/signatureMark';
 import { MixedTitle } from './components/MixedTitle';
 import { StaggerText } from './components/StaggerText';
@@ -76,10 +76,13 @@ export function App() {
   const isDrivingScrollRef = useRef(false);
   const lastDrivenYRef = useRef(0);
   const prevDrivenYRef = useRef(0);
+  const overlayOpenRef = useRef(false);
+  overlayOpenRef.current = menuOpen || Boolean(selectedProject);
 
   const infoReveal = useRevealInView<HTMLDivElement>(0.14);
   const becauseReveal = useRevealInView<HTMLDivElement>(0.18);
   const workHeadingReveal = useRevealInView<HTMLElement>(0.2);
+  const resumeReveal = useRevealInView<HTMLElement>(0.14);
   const footerReveal = useRevealInView<HTMLElement>(0.12);
   const driveScrollToRef = useRef<(destY: number) => void>(() => {});
 
@@ -330,7 +333,7 @@ export function App() {
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (!motionEnabled || menuOpen || selectedProject) return;
+      if (!motionEnabled || overlayOpenRef.current) return;
       if (e.ctrlKey || e.metaKey) return;
 
       const targetEl = e.target instanceof Element ? e.target : null;
@@ -400,7 +403,7 @@ export function App() {
       window.removeEventListener('scroll', onNativeScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [motionEnabled, menuOpen, selectedProject, statementData.totalChars]);
+  }, [motionEnabled, statementData.totalChars]);
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
@@ -763,6 +766,77 @@ export function App() {
             motionEnabled={motionEnabled}
             onSelectProject={setSelectedProject}
           />
+        </section>
+
+        {/* SECTION 4.5: RESUME PDF DOWNLOAD */}
+        <section
+          id="resume"
+          ref={resumeReveal.ref}
+          className={`section__resume padding-global ${
+            resumeReveal.visible ? 'in-view' : ''
+          }`}
+        >
+          <div className={`line ${resumeReveal.visible ? 'is-drawn' : ''}`} />
+          <div className="resume-grid">
+            <div className="resume-intro-col">
+              <h2 className="micro-label reveal-up">
+                <MixedTitle text="RESUME" accentLetters={[]} />
+              </h2>
+              <h3 className="resume-title reveal-up" style={{ transitionDelay: '70ms' }}>
+                <MixedTitle text="FULL DOSSIER" accentLetters={['O']} />
+              </h3>
+              <p className="resume-copy reveal-up" style={{ transitionDelay: '140ms' }}>
+                {PROFILE.resumeSummary}
+              </p>
+              <div className="resume-actions reveal-up" style={{ transitionDelay: '210ms' }}>
+                <a
+                  href={PROFILE.resumeUrl}
+                  download={PROFILE.resumeFileName}
+                  className="button-097"
+                >
+                  <span className="button-097__text">
+                    <MixedTitle text="DOWNLOAD PDF" accentLetters={['O']} />
+                  </span>
+                  <span className="button-097__dot" aria-hidden="true" />
+                  <span className="button-097__hover" aria-hidden="true">
+                    GET RESUME
+                  </span>
+                </a>
+
+                <StaggerLink
+                  href={PROFILE.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  text="OPEN IN NEW TAB"
+                  accentLetters={['O']}
+                  className="resume-open-link"
+                />
+              </div>
+            </div>
+
+            <div className="resume-ledger-col">
+              <dl className="ledger-list">
+                {RESUME_HIGHLIGHTS.map((row, idx) => (
+                  <div
+                    key={row.term}
+                    className="stats-wrapper"
+                    style={{ transitionDelay: `${idx * 70}ms` }}
+                  >
+                    <div
+                      className={`line is-top ${resumeReveal.visible ? 'is-drawn' : ''}`}
+                      style={{ transitionDelay: `${idx * 70}ms` }}
+                    />
+                    <dt>
+                      <MixedTitle text={row.term} accentLetters={['O']} />
+                    </dt>
+                    <dd>
+                      <MixedTitle text={row.val} accentLetters={row.accents} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
         </section>
       </main>
 

@@ -302,6 +302,18 @@ button:focus-visible,
 
 .cursor-dot {
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  will-change: transform, opacity;
+}
+
+.cursor-dot::after {
+  content: '';
+  position: absolute;
   left: -17px;
   top: -17px;
   width: 34px;
@@ -309,22 +321,20 @@ button:focus-visible,
   border-radius: 999px;
   background-color: var(--accent-orange);
   border: 2px solid transparent;
-  opacity: 0;
-  scale: 0.294;
-  transform-origin: center center;
-  transition: scale 0.28s var(--ease-editorial), background-color 0.22s ease,
-    border-color 0.22s ease, opacity 0.22s ease;
-  will-change: transform, scale, opacity;
+  transform: scale(0.294);
+  transition: transform 0.28s var(--ease-editorial), background-color 0.22s ease,
+    border-color 0.22s ease;
+  will-change: transform;
 }
 
-.cursor-dot[data-mode='interactive'] {
-  scale: 0.706;
+.cursor-dot[data-mode='interactive']::after {
+  transform: scale(0.706);
   background-color: rgba(243, 66, 19, 0.35);
   border-color: var(--accent-orange);
 }
 
-.cursor-dot[data-mode='grab'] {
-  scale: 1;
+.cursor-dot[data-mode='grab']::after {
+  transform: scale(1);
   background-color: rgba(243, 66, 19, 0.16);
   border-color: var(--accent-orange);
 }
@@ -360,22 +370,36 @@ button:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
+  background-color: rgba(20, 19, 19, 0.58);
+  background-image:
+    radial-gradient(115% 115% at 100% 100%, rgba(243, 66, 19, 0.16) 0%, rgba(243, 66, 19, 0.04) 40%, transparent 70%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 52%, rgba(255, 255, 255, 0.05) 100%);
+  border: 1px solid rgba(231, 225, 215, 0.16);
   border-radius: 0.5rem;
-  box-shadow: inset 0.5px 0.5px 0 rgba(255, 255, 255, 0.4), 0 20px 40px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 1px 0 0 rgba(255, 255, 255, 0.1),
+    inset -1px -1px 0 rgba(243, 66, 19, 0.14),
+    0 16px 34px rgba(0, 0, 0, 0.42),
+    0 0 20px -10px rgba(243, 66, 19, 0.22);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   color: var(--ink-primary);
   text-decoration: none;
   transition: transform 0.3s var(--ease-editorial), background-color 0.25s ease,
-    border-color 0.25s ease, color 0.25s ease;
+    border-color 0.25s ease, box-shadow 0.3s var(--ease-editorial), color 0.25s ease;
 }
 
 .nav-button:hover {
   transform: translate3d(0, -2px, 0);
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(28, 25, 24, 0.68);
+  border-color: rgba(231, 225, 215, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(243, 66, 19, 0.24),
+    0 18px 38px rgba(0, 0, 0, 0.48),
+    0 0 24px -8px rgba(243, 66, 19, 0.3);
 }
 
 .nav-button:active {
@@ -589,6 +613,10 @@ button:focus-visible,
   z-index: 3;
   background: linear-gradient(125deg, rgba(243, 66, 19, 0.24) 0%, transparent 48%, rgba(11, 11, 11, 0.62) 100%),
     linear-gradient(to top, rgba(11, 11, 11, 0.72) 0%, transparent 46%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 1px rgba(231, 225, 215, 0.08),
+    inset 1px 1px 0 rgba(243, 66, 19, 0.16);
 }
 
 /* HERO FOREGROUND */
@@ -903,6 +931,53 @@ button:focus-visible,
   padding-bottom: clamp(64px, 9vw, 110px);
 }
 
+/* SECTION 4.5: RESUME PDF DOWNLOAD */
+.section__resume {
+  position: relative;
+  padding-top: clamp(48px, 6vw, 84px);
+  padding-bottom: clamp(64px, 8vw, 110px);
+  scroll-margin-top: 84px;
+}
+
+.resume-grid {
+  padding-top: clamp(32px, 4.5vw, 56px);
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.resume-title {
+  margin: 14px 0 0;
+  font-size: clamp(2.1rem, 4.8vw, 4.2rem);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: var(--ink-primary);
+}
+
+.resume-copy {
+  margin: 18px 0 0;
+  max-width: 500px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.resume-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 26px;
+}
+
+.resume-open-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
 .glass-carousel {
   position: relative;
   width: 100%;
@@ -962,7 +1037,18 @@ button:focus-visible,
 }
 
 .glass-carousel__counter {
-  margin-top: -8px;
+  margin-top: 2px;
+  padding: 7px 14px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(231, 225, 215, 0.14);
+  background-color: rgba(20, 19, 19, 0.64);
+  background-image:
+    radial-gradient(120% 120% at 100% 100%, rgba(243, 66, 19, 0.15) 0%, rgba(243, 66, 19, 0.04) 42%, transparent 72%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 56%, transparent 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset -1px -1px 0 rgba(243, 66, 19, 0.14),
+    0 12px 26px rgba(0, 0, 0, 0.36);
   font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -985,7 +1071,14 @@ button:focus-visible,
   width: min(100%, 760px);
   padding: clamp(18px, 3vw, 36px);
   border-radius: 14px;
-  border: 1px solid var(--bg-border);
+  border: 1px solid rgba(231, 225, 215, 0.16);
+  background-image:
+    radial-gradient(65% 65% at 100% 100%, rgba(243, 66, 19, 0.14) 0%, transparent 68%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset -1px -1px 0 rgba(243, 66, 19, 0.14),
+    0 24px 60px rgba(0, 0, 0, 0.52);
   cursor: pointer;
   transition: transform 0.35s var(--ease-editorial);
 }
@@ -1010,8 +1103,7 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(11, 11, 11, 0.86);
-  backdrop-filter: blur(12px);
+  background: rgba(7, 7, 7, 0.86);
   opacity: 0;
   transition: opacity 0.24s var(--ease-editorial);
 }
@@ -1025,8 +1117,18 @@ button:focus-visible,
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 14px;
-  border: 1px solid var(--bg-border);
-  background: #111111;
+  border: 1px solid rgba(231, 225, 215, 0.16);
+  background-color: rgba(17, 16, 16, 0.88);
+  background-image:
+    radial-gradient(62% 52% at 100% 0%, rgba(243, 66, 19, 0.11) 0%, rgba(243, 66, 19, 0.03) 44%, transparent 74%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, transparent 42%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset -1px 1px 0 rgba(243, 66, 19, 0.12),
+    0 32px 80px rgba(0, 0, 0, 0.72),
+    0 0 36px -14px rgba(243, 66, 19, 0.14);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
   padding: clamp(20px, 3vw, 34px);
   opacity: 0;
   transform: translate3d(0, 20px, 0) scale(0.985);
@@ -1062,17 +1164,18 @@ button:focus-visible,
 }
 
 .project-modal-close {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 0.5rem;
   border: 1px solid var(--bg-border);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
 
 .project-modal-close:hover {
@@ -1135,6 +1238,7 @@ button:focus-visible,
 }
 
 .project-modal-repo-link {
+  padding: 10px 0;
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -1332,6 +1436,7 @@ button:focus-visible,
   }
 
   .because-grid,
+  .resume-grid,
   .project-modal-columns {
     grid-template-columns: 1fr;
   }
@@ -1501,6 +1606,7 @@ button:focus-visible,
   .menu-overlay-item,
   .menu-dot,
   .cursor-dot,
+  .cursor-dot::after,
   .image-sequence__wrap,
   .wave-char,
   .project-modal-backdrop,

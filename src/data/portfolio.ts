@@ -38,7 +38,19 @@ export const PROFILE = {
     'I’m a Computer Science & Engineering (AI) builder based in Gurgaon, India. I bring interface craft, full-stack engineering, and multi-agent AI together to ship products that stand out and feel effortless wherever they run.',
   bioRight:
     'From product architecture to responsive frontend execution and local-first AI tooling, I build across TypeScript, React, Python, and cloud runtimes—turning complex workflows into sharp, memorable experiences.',
+  resumeUrl: '/Parth-Thepale-Resume.pdf',
+  resumeFileName: 'Parth-Thepale-Resume.pdf',
+  resumeSummary:
+    'First-year B.Tech CSE (AI) student at Zenith School of AI building practical web applications, developer tools, and AI-assisted workflows across JavaScript, TypeScript, Python, HTML/CSS, and Cloud Firestore. Download the full two-page resume covering education, technical stack, 10 projects, and open-source evaluations.',
 };
+
+export const RESUME_HIGHLIGHTS = [
+  { term: 'FORMAT', val: '2-PAGE EDITORIAL PDF (A4)', accents: ['O'] },
+  { term: 'EDUCATION', val: 'B.TECH CSE (AI), ZENITH SCHOOL OF AI (2026–2030)', accents: ['O'] },
+  { term: 'CORE STACK', val: 'TYPESCRIPT, JS (ES6+), PYTHON, FIRESTORE', accents: ['O'] },
+  { term: 'PROJECTS', val: '10 SELECTED BUILDS + OPEN-SOURCE EVALS', accents: ['O'] },
+  { term: 'AVAILABILITY', val: 'OPEN TO SWE & FRONT-END INTERNSHIPS', accents: ['O'] },
+];
 
 export const PROJECTS: ProjectItem[] = [
   {

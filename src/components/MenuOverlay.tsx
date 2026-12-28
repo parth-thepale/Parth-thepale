@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { id: 'info', label: 'INFO', accents: ['O'] },
   { id: 'about', label: 'ABOUT', accents: ['O'] },
   { id: 'work', label: 'WORK', accents: ['O'] },
+  { id: 'resume', label: 'RESUME', accents: [] },
   { id: 'contact', label: 'CONTACT', accents: ['O'] },
 ];
 

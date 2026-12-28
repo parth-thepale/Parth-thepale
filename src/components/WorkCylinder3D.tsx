@@ -41,15 +41,25 @@ const CARD_FRAGMENT_SHADER = `
     float b = texture2D(uMap, uvB).b;
     vec3 color = vec3(r, g, b);
 
-    // Subtle glass specular diagonal sweep & edge border highlight
+    // Subtle liquid glass bevel highlight, diagonal sweep & restrained bottom-right orange corner fade
     float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
     float edgeY = smoothstep(0.0, 0.028, vUv.y) * smoothstep(1.0, 0.972, vUv.y);
     float edgeMask = edgeX * edgeY;
-    float glassRim = (1.0 - edgeMask) * 0.16;
-    float sweep = smoothstep(0.2, 0.85, sin(vUv.x * 2.9 + vUv.y * 1.5 + uTime * 0.35) * 0.5 + 0.5) * 0.05;
+    float rimMask = 1.0 - edgeMask;
+
+    vec2 topLeftDist = vec2(vUv.x, 1.0 - vUv.y);
+    float topLeftSheen = exp(-dot(topLeftDist, topLeftDist) * 6.5);
+    vec2 botRightDist = vec2(1.0 - vUv.x, vUv.y);
+    float orangeCorner = exp(-dot(botRightDist, botRightDist) * 5.2);
+
+    float glassRim = rimMask * (0.14 + topLeftSheen * 0.14);
+    float sweep = smoothstep(0.22, 0.86, sin(vUv.x * 2.9 + vUv.y * 1.5 + uTime * 0.35) * 0.5 + 0.5) * 0.045;
+    vec3 emberTint = vec3(0.953, 0.259, 0.075);
 
     float focus = clamp(1.0 - dist * 0.22, 0.44, 1.0);
-    color = color * focus + vec3(glassRim + sweep * focus);
+    color = color * focus
+      + vec3(glassRim + sweep * focus)
+      + emberTint * (orangeCorner * 0.075 * focus + rimMask * orangeCorner * 0.34);
 
     vec2 corner = abs(vUv - 0.5) * 2.0;
     float d = length(max(corner - vec2(0.96, 0.94), 0.0));
