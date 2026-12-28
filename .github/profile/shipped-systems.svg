@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" fill="none">
+  <rect width="1200" height="280" rx="16" fill="#080A0F" stroke="#1E2636" stroke-width="2" />
+
+  <text x="40" y="38" fill="#9EB0C7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="2">
+    SHIPPED SYSTEMS ARCHITECTURE // VERIFIED DEPLOYMENTS &amp; REPOSITORIES
+  </text>
+
+  <!-- Animated signal line -->
+  <line x1="220" y1="150" x2="980" y2="150" stroke="#1E2636" stroke-width="2" stroke-dasharray="6 6" />
+  <circle cx="220" cy="150" r="4" fill="#00CEFF">
+    <animate attributeName="cx" values="220;980;220" dur="5.5s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="980" cy="150" r="4" fill="#FF2A4E">
+    <animate attributeName="cx" values="980;220;980" dur="6.5s" repeatCount="indefinite" />
+  </circle>
+
+  <!-- Column 1: Web & DevTools -->
+  <g transform="translate(40, 62)">
+    <rect width="352" height="190" rx="12" fill="#0D121B" stroke="#00CEFF" stroke-opacity="0.4" />
+    <rect x="18" y="18" width="10" height="10" rx="3" fill="#00CEFF" />
+    <text x="38" y="27" fill="#00CEFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="1.4">
+      01 / WEB &amp; DEVTOOLS
+    </text>
+    <text x="18" y="62" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Repology</text>
+    <text x="18" y="82" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">GitHub repo explorer, DOMPurify, 30m cache</text>
+    <text x="18" y="114" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">TechKnow 2.0</text>
+    <text x="18" y="134" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">470+ stories, 8 regions, 17 open feeds</text>
+    <text x="18" y="166" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Audora</text>
+    <text x="18" y="182" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="12">Active reading &amp; audio tracker on Vercel</text>
+  </g>
+
+  <!-- Column 2: AI & Agent Workflows -->
+  <g transform="translate(424, 62)">
+    <rect width="352" height="190" rx="12" fill="#0D121B" stroke="#FF2A4E" stroke-opacity="0.45" />
+    <rect x="18" y="18" width="10" height="10" rx="3" fill="#FF2A4E" />
+    <text x="38" y="27" fill="#FF6B81" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="1.4">
+      02 / AI &amp; AGENT PIPELINES
+    </text>
+    <text x="18" y="62" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">LearnMate by Zenith</text>
+    <text x="18" y="82" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">5-agent JEE &amp; NEET study orchestration</text>
+    <text x="18" y="114" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">OCR.it (local-agent-ocr)</text>
+    <text x="18" y="134" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">Zero-egress WASM OCR + SKILL.md runtime</text>
+    <text x="18" y="166" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">AI PDF Chatbot</text>
+    <text x="18" y="182" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="12">LangChain + ChromaDB + Hugging Face + Gradio</text>
+  </g>
+
+  <!-- Column 3: Full-Stack & Core Python -->
+  <g transform="translate(808, 62)">
+    <rect width="352" height="190" rx="12" fill="#0D121B" stroke="#FF9B42" stroke-opacity="0.45" />
+    <rect x="18" y="18" width="10" height="10" rx="3" fill="#FF9B42" />
+    <text x="38" y="27" fill="#FFB36B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="1.4">
+      03 / FULL-STACK &amp; PYTHON
+    </text>
+    <text x="18" y="62" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">SpendL</text>
+    <text x="18" y="82" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">FastAPI + React TS + Receipt OCR ledger</text>
+    <text x="18" y="114" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Memory AI Study Assistant</text>
+    <text x="18" y="134" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="13">Google Gemini API + Streamlit + Colab</text>
+    <text x="18" y="166" fill="#F4F1EA" font-family="system-ui, sans-serif" font-size="18" font-weight="700">LedgerMatch &amp; RewardBook</text>
+    <text x="18" y="182" fill="#9EB0C7" font-family="system-ui, sans-serif" font-size="12">Python evaluation engines at Zenith School of AI</text>
+  </g>
+</svg>
