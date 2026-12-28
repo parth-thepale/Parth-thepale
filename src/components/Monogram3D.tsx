@@ -146,6 +146,47 @@ export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
     let pointerX = 0;
     let pointerY = 0;
     let rafId = 0;
+    let inViewport = true;
+    const startTime = performance.now();
+    let lastTime = startTime;
+
+    const renderFrame = (now: number) => {
+      const dt = Math.min(0.1, Math.max(0.004, (now - lastTime) * 0.001));
+      lastTime = now;
+      const elapsed = (now - startTime) * 0.001;
+      const lerpAlpha = 1 - Math.exp(-4.0 * dt);
+
+      const autoY = motionEnabled ? -0.26 + Math.sin(elapsed * 0.55) * 0.14 : -0.26;
+      const autoX = motionEnabled ? 0.14 + Math.cos(elapsed * 0.42) * 0.06 : 0.14;
+      const floatY = motionEnabled ? Math.sin(elapsed * 0.9) * 0.05 : 0;
+
+      pivot.rotation.y += (autoY + pointerX * 0.22 - pivot.rotation.y) * lerpAlpha;
+      pivot.rotation.x += (autoX + pointerY * 0.16 - pivot.rotation.x) * lerpAlpha;
+      pivot.position.y += (floatY - pivot.position.y) * lerpAlpha;
+
+      renderer.render(scene, camera);
+    };
+
+    const animate = (now: number) => {
+      renderFrame(now);
+      if (inViewport) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId || !inViewport) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+
+    const stopLoop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       const vw = window.innerWidth || 1;
@@ -162,30 +203,28 @@ export const Monogram3D: React.FC<Monogram3DProps> = ({ motionEnabled }) => {
       camera.position.z = getCameraZ(w, h);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (!rafId) renderFrame(performance.now());
     };
+
+    const viewObs = new IntersectionObserver(
+      ([entry]) => {
+        inViewport = entry.isIntersecting;
+        if (inViewport) startLoop();
+        else stopLoop();
+      },
+      { rootMargin: '240px 0px' }
+    );
+    viewObs.observe(container);
 
     window.addEventListener('resize', onResize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    const startTime = performance.now();
-    const animate = () => {
-      const elapsed = (performance.now() - startTime) * 0.001;
-      const autoY = motionEnabled ? -0.26 + Math.sin(elapsed * 0.55) * 0.14 : -0.26;
-      const autoX = motionEnabled ? 0.14 + Math.cos(elapsed * 0.42) * 0.06 : 0.14;
-      const floatY = motionEnabled ? Math.sin(elapsed * 0.9) * 0.05 : 0;
-
-      pivot.rotation.y += (autoY + pointerX * 0.22 - pivot.rotation.y) * 0.065;
-      pivot.rotation.x += (autoX + pointerY * 0.16 - pivot.rotation.x) * 0.065;
-      pivot.position.y += (floatY - pivot.position.y) * 0.065;
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
+    renderFrame(performance.now());
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      viewObs.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       geometries.forEach((g) => g.dispose());

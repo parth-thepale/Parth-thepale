@@ -61,7 +61,7 @@ const CARD_FRAGMENT_SHADER = `
   }
 `;
 
-function createCardTexture(project: ProjectItem): THREE.CanvasTexture {
+function createCardTexture(project: ProjectItem, onReady?: () => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1440;
   canvas.height = 900;
@@ -137,6 +137,7 @@ function createCardTexture(project: ProjectItem): THREE.CanvasTexture {
     }
 
     texture.needsUpdate = true;
+    onReady?.();
   };
 
   paintBase();
@@ -206,8 +207,18 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(0, 0, 5.8);
 
+    let inViewport = true;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let virtualIdx = targetIndexRef.current;
+    let sceneReady = false;
+
     const geometry = new THREE.PlaneGeometry(6.1, 3.8, 44, 18);
-    const textures = projects.map((p) => createCardTexture(p));
+    const textures = projects.map((p) =>
+      createCardTexture(p, () => {
+        if (sceneReady && !rafId) renderFrame(performance.now());
+      })
+    );
 
     const meshes = projects.map((_, idx) => {
       const mat = new THREE.ShaderMaterial({
@@ -226,17 +237,45 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       scene.add(mesh);
       return mesh;
     });
+    sceneReady = true;
 
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
 
-    let virtualIdx = targetIndexRef.current;
     let isDragging = false;
     let dragStartX = 0;
     let dragStartTarget = 0;
     let movedDist = 0;
     let wheelCooldown = 0;
-    let rafId = 0;
+
+    function renderFrame(now: number) {
+      const dt = Math.min(0.16, Math.max(0.004, (now - lastTime) * 0.001));
+      lastTime = now;
+      const lerpAlpha = 1 - Math.exp(-9.0 * dt);
+      virtualIdx += (targetIndexRef.current - virtualIdx) * lerpAlpha;
+      if (Math.abs(targetIndexRef.current - virtualIdx) < 0.0015) {
+        virtualIdx = targetIndexRef.current;
+      }
+      const radius = 8.4;
+
+      meshes.forEach((mesh, idx) => {
+        let rel = idx - virtualIdx;
+        rel = ((((rel + total / 2) % total) + total) % total) - total / 2;
+
+        const theta = rel * 0.78;
+        mesh.position.x = Math.sin(theta) * radius;
+        mesh.position.z = (Math.cos(theta) - 1) * radius;
+        mesh.position.y = Math.sin(now * 0.0011 + idx * 0.7) * 0.02;
+        mesh.rotation.y = -theta;
+
+        const mat = mesh.material as THREE.ShaderMaterial;
+        mat.uniforms.uOffset.value = rel;
+        mat.uniforms.uTime.value = now * 0.001;
+        mesh.visible = Math.abs(rel) < 1.96;
+      });
+
+      renderer.render(scene, camera);
+    }
 
     const handleResize = () => {
       if (!container) return;
@@ -254,6 +293,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       camera.position.z = Math.max(w < 640 ? 6.8 : 5.55, minZForWidth, minZForHeight);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      if (!rafId) renderFrame(performance.now());
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -319,56 +359,59 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       }
     };
 
+    const animate = (now: number) => {
+      renderFrame(now);
+      if (inViewport) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId || !inViewport) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+
+    const stopLoop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
     const resizeObs = new ResizeObserver(() => handleResize());
     resizeObs.observe(container);
+    const viewObs = new IntersectionObserver(
+      ([entry]) => {
+        inViewport = entry.isIntersecting;
+        if (inViewport) startLoop();
+        else stopLoop();
+      },
+      { rootMargin: '240px 0px' }
+    );
+    viewObs.observe(container);
+
     window.addEventListener('resize', handleResize);
     handleResize();
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
+    container.addEventListener('pointercancel', onPointerUp);
     container.addEventListener('wheel', onWheel, { passive: false });
 
-    let lastTime = performance.now();
-    const animate = () => {
-      const now = performance.now();
-      const dt = Math.min(0.16, Math.max(0.004, (now - lastTime) * 0.001));
-      lastTime = now;
-      const lerpAlpha = 1 - Math.exp(-10.5 * dt);
-      virtualIdx += (targetIndexRef.current - virtualIdx) * lerpAlpha;
-      if (Math.abs(targetIndexRef.current - virtualIdx) < 0.0015) {
-        virtualIdx = targetIndexRef.current;
-      }
-      const radius = 8.4;
-
-      meshes.forEach((mesh, idx) => {
-        let rel = idx - virtualIdx;
-        rel = ((((rel + total / 2) % total) + total) % total) - total / 2;
-
-        const theta = rel * 0.78;
-        mesh.position.x = Math.sin(theta) * radius;
-        mesh.position.z = (Math.cos(theta) - 1) * radius;
-        mesh.position.y = Math.sin(now * 0.0011 + idx * 0.7) * 0.02;
-        mesh.rotation.y = -theta;
-
-        const mat = mesh.material as THREE.ShaderMaterial;
-        mat.uniforms.uOffset.value = rel;
-        mat.uniforms.uTime.value = now * 0.001;
-        mesh.visible = Math.abs(rel) < 1.96;
-      });
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
+    renderFrame(performance.now());
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      viewObs.disconnect();
       resizeObs.disconnect();
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
+      container.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('wheel', onWheel);
       geometry.dispose();
       textures.forEach((t) => t.dispose());

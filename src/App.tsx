@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { PROFILE, PROJECTS, ProjectItem } from './data/portfolio';
 import { SIGNATURE_PATH_D, SIGNATURE_VIEWBOX } from './data/signatureMark';
 import { MixedTitle } from './components/MixedTitle';
@@ -52,27 +52,30 @@ export function App() {
   });
 
   const [preloaderDone, setPreloaderDone] = useState(!motionEnabled);
-  const [preloaderProgress, setPreloaderProgress] = useState(motionEnabled ? 0 : 100);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [istTime, setIstTime] = useState('');
   const [navDockedTop, setNavDockedTop] = useState(false);
-  const [headerScrollProgress, setHeaderScrollProgress] = useState(0);
-  const [heroParallaxY, setHeroParallaxY] = useState(0);
-  const [statementProgress, setStatementProgress] = useState(motionEnabled ? 0 : 1);
-  const [marqueeSpeedBoost, setMarqueeSpeedBoost] = useState(0);
-  const [workParallaxY, setWorkParallaxY] = useState(0);
 
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const preloaderFillRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const portraitFrameRef = useRef<HTMLDivElement | null>(null);
+  const portraitImgRef = useRef<HTMLImageElement | null>(null);
+  const heroWordmarkRef = useRef<HTMLHeadingElement | null>(null);
   const statementRef = useRef<HTMLElement | null>(null);
+  const waveCharRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const waveToneCacheRef = useRef<string[]>([]);
   const workHeadingRef = useRef<HTMLElement | null>(null);
+  const workHeadingTitleRef = useRef<HTMLHeadingElement | null>(null);
+  const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const lastScrollRef = useRef({ y: 0, t: performance.now() });
   const targetScrollRef = useRef(0);
   const currentScrollRef = useRef(0);
   const smoothScrollRafRef = useRef(0);
   const isDrivingScrollRef = useRef(false);
   const lastDrivenYRef = useRef(0);
+  const prevDrivenYRef = useRef(0);
 
   const infoReveal = useRevealInView<HTMLDivElement>(0.14);
   const becauseReveal = useRevealInView<HTMLDivElement>(0.18);
@@ -80,10 +83,27 @@ export function App() {
   const footerReveal = useRevealInView<HTMLElement>(0.12);
   const driveScrollToRef = useRef<(destY: number) => void>(() => {});
 
+  // Pre-index all characters grouped by word so mobile wraps cleanly at word boundaries only
+  const statementData = useMemo(() => {
+    let charIndex = 0;
+    const lines = STATEMENT_LINES.map((words) =>
+      words.map((word) => ({
+        chars: Array.from(word).map((ch) => ({
+          ch,
+          idx: charIndex++,
+          isAccentO: ch.toUpperCase() === 'O',
+        })),
+      }))
+    );
+    return { lines, totalChars: charIndex };
+  }, []);
+
   // Brief editorial preloader sequence matching tomdekoning.work
   useEffect(() => {
     if (!motionEnabled) {
-      setPreloaderProgress(100);
+      if (preloaderFillRef.current) {
+        preloaderFillRef.current.style.transform = 'scaleX(1)';
+      }
       setPreloaderDone(true);
       return;
     }
@@ -91,21 +111,26 @@ export function App() {
     const start = performance.now();
     const duration = 680;
     let rafId = 0;
+    let doneTimer = 0;
 
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      // Ease out cubic progress
       const eased = 1 - Math.pow(1 - t, 3);
-      setPreloaderProgress(eased * 100);
+      if (preloaderFillRef.current) {
+        preloaderFillRef.current.style.transform = `scaleX(${eased.toFixed(4)})`;
+      }
       if (t < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
-        window.setTimeout(() => setPreloaderDone(true), 120);
+        doneTimer = window.setTimeout(() => setPreloaderDone(true), 120);
       }
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(doneTimer);
+    };
   }, [motionEnabled]);
 
   // Live IST clock for Gurgaon / India timezone row (HH:MM like AMS 13:51)
@@ -128,55 +153,128 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Smooth damped inertial scroll + scroll-driven choreography
+  // Smooth damped inertial scroll + zero-rerender DOM scroll choreography
   useEffect(() => {
-    let decayTimer = 0;
+    let marqueeBoostCurrent = 0;
+    let marqueeBoostTarget = 0;
+    let marqueeDecayRaf = 0;
+    let lastMarqueeTime = performance.now();
+
+    const syncMarqueePlayback = () => {
+      const track = marqueeTrackRef.current;
+      if (!track || !motionEnabled) return;
+      const anim = track.getAnimations?.()[0];
+      if (!anim) return;
+      anim.playbackRate = 1 + marqueeBoostCurrent * 0.4;
+    };
+
+    const stepMarqueeDecay = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastMarqueeTime) * 0.001));
+      lastMarqueeTime = now;
+      marqueeBoostTarget *= Math.exp(-9.5 * dt);
+      if (marqueeBoostTarget < 0.005) marqueeBoostTarget = 0;
+      const lerp = 1 - Math.exp(-10 * dt);
+      marqueeBoostCurrent += (marqueeBoostTarget - marqueeBoostCurrent) * lerp;
+
+      if (marqueeBoostCurrent < 0.005 && marqueeBoostTarget === 0) {
+        marqueeBoostCurrent = 0;
+        syncMarqueePlayback();
+        marqueeDecayRaf = 0;
+        return;
+      }
+
+      syncMarqueePlayback();
+      marqueeDecayRaf = requestAnimationFrame(stepMarqueeDecay);
+    };
 
     const updateScrollEffects = (y: number) => {
       const vh = window.innerHeight || 900;
 
       // Dock navbar to top after leaving initial hero fold
-      setNavDockedTop(y > Math.min(260, vh * 0.28));
+      const shouldDock = y > Math.min(260, vh * 0.28);
+      setNavDockedTop((prev) => (prev === shouldDock ? prev : shouldDock));
 
       // Parallax on hero display headline
-      setHeroParallaxY(motionEnabled ? Math.min(96, y * 0.11) : 0);
+      if (heroWordmarkRef.current) {
+        const heroY = motionEnabled ? Math.min(96, y * 0.11) : 0;
+        heroWordmarkRef.current.style.transform = motionEnabled
+          ? `translate3d(0, ${-heroY.toFixed(2)}px, 0)`
+          : 'none';
+      }
 
       // Continuous portrait transition across #header (Hero -> #info)
       const headerEl = headerRef.current;
-      if (headerEl) {
+      const frameEl = portraitFrameRef.current;
+      const imgEl = portraitImgRef.current;
+      if (headerEl && frameEl && imgEl) {
         const headerHeight = headerEl.offsetHeight;
         const maxMorphScroll = Math.max(1, headerHeight - vh * 1.05);
         const rawMorph = Math.max(0, Math.min(1, y / maxMorphScroll));
-        setHeaderScrollProgress(rawMorph);
+        frameEl.style.setProperty('--scroll-dim', rawMorph.toFixed(4));
+        if (motionEnabled) {
+          const portraitScale = 1 - rawMorph * 0.12;
+          const portraitShiftY = rawMorph * 4;
+          const portraitZoom = 1.06 - rawMorph * 0.06;
+          frameEl.style.transform = `translate3d(0, ${portraitShiftY.toFixed(3)}vh, 0) scale(${portraitScale.toFixed(4)})`;
+          imgEl.style.transform = `scale(${portraitZoom.toFixed(4)})`;
+        } else {
+          frameEl.style.transform = 'none';
+          imgEl.style.transform = 'none';
+        }
       }
 
       // Character-by-character gradient wave across #about headline
       const stEl = statementRef.current;
       if (stEl) {
-        const rect = stEl.getBoundingClientRect();
-        const rawWave = (vh * 0.85 - rect.top) / (rect.height + vh * 0.22);
-        setStatementProgress(motionEnabled ? Math.max(0, Math.min(1, rawWave)) : 1);
+        let waveProgress = 1;
+        if (motionEnabled) {
+          const rect = stEl.getBoundingClientRect();
+          const rawWave = (vh * 0.85 - rect.top) / (rect.height + vh * 0.22);
+          waveProgress = Math.max(0, Math.min(1, rawWave));
+        }
+        const waveHead = waveProgress * (statementData.totalChars + 10) - 3;
+        const chars = waveCharRefs.current;
+        const prevTones = waveToneCacheRef.current;
+        for (let i = 0; i < statementData.totalChars; i++) {
+          const el = chars[i];
+          if (!el) continue;
+          const distFromHead = i - waveHead;
+          const nextTone =
+            distFromHead < -5 ? 'is-cream' : distFromHead <= 0 ? 'is-wave-orange' : 'is-dim';
+          if (prevTones[i] !== nextTone) {
+            el.classList.remove('is-dim', 'is-wave-orange', 'is-cream');
+            el.classList.add(nextTone);
+            prevTones[i] = nextTone;
+          }
+        }
       }
 
       // Subtle floating depth on giant WORK heading
       const workEl = workHeadingRef.current;
-      if (workEl && motionEnabled) {
-        const rect = workEl.getBoundingClientRect();
-        const centered = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-        setWorkParallaxY(Math.max(-36, Math.min(36, centered * 28)));
-      } else {
-        setWorkParallaxY(0);
+      if (workHeadingTitleRef.current) {
+        if (workEl && motionEnabled) {
+          const rect = workEl.getBoundingClientRect();
+          const centered = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+          const workY = Math.max(-36, Math.min(36, centered * 28));
+          workHeadingTitleRef.current.style.transform = `translate3d(0, ${workY.toFixed(2)}px, 0)`;
+        } else {
+          workHeadingTitleRef.current.style.transform = 'none';
+        }
       }
 
-      // Marquee scroll-velocity boost
+      // Marquee scroll-velocity playback boost without resetting animation phase
       const now = performance.now();
       const dt = Math.max(16, now - lastScrollRef.current.t);
       const velocity = Math.abs(y - lastScrollRef.current.y) / dt;
       lastScrollRef.current = { y, t: now };
-      setMarqueeSpeedBoost(Math.min(2.2, velocity * 0.72));
-
-      window.clearTimeout(decayTimer);
-      decayTimer = window.setTimeout(() => setMarqueeSpeedBoost(0), 160);
+      const boost = Math.min(2.2, velocity * 0.72);
+      if (boost > marqueeBoostTarget) {
+        marqueeBoostTarget = boost;
+      }
+      if (motionEnabled && marqueeBoostTarget > 0.01 && !marqueeDecayRaf) {
+        lastMarqueeTime = now;
+        marqueeDecayRaf = requestAnimationFrame(stepMarqueeDecay);
+      }
     };
 
     const getMaxScroll = () =>
@@ -196,6 +294,7 @@ export function App() {
       const diff = Math.abs(target - next);
 
       if (diff < 0.35) {
+        prevDrivenYRef.current = lastDrivenYRef.current;
         currentScrollRef.current = target;
         lastDrivenYRef.current = target;
         window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior });
@@ -205,6 +304,7 @@ export function App() {
         return;
       }
 
+      prevDrivenYRef.current = lastDrivenYRef.current;
       currentScrollRef.current = next;
       lastDrivenYRef.current = next;
       window.scrollTo({ top: next, behavior: 'instant' as ScrollBehavior });
@@ -222,6 +322,8 @@ export function App() {
     driveScrollToRef.current = (destY: number) => {
       if (!isDrivingScrollRef.current) {
         currentScrollRef.current = window.scrollY;
+        lastDrivenYRef.current = window.scrollY;
+        prevDrivenYRef.current = window.scrollY;
       }
       targetScrollRef.current = Math.max(0, Math.min(getMaxScroll(), destY));
       ensureSmoothLoop();
@@ -249,6 +351,8 @@ export function App() {
       if (!isDrivingScrollRef.current) {
         currentScrollRef.current = window.scrollY;
         targetScrollRef.current = window.scrollY;
+        lastDrivenYRef.current = window.scrollY;
+        prevDrivenYRef.current = window.scrollY;
       }
       targetScrollRef.current = Math.max(
         0,
@@ -259,8 +363,11 @@ export function App() {
 
     const onNativeScroll = () => {
       const y = window.scrollY;
-      // Sync immediately if user dragged scrollbar, used keyboard, touch swipe, or script scrolled
-      if (!isDrivingScrollRef.current || Math.abs(y - lastDrivenYRef.current) > 4) {
+      // Tolerate 1-frame async scroll event lag from programmatic window.scrollTo
+      const matchesDriven =
+        Math.abs(y - lastDrivenYRef.current) <= 12 ||
+        Math.abs(y - prevDrivenYRef.current) <= 12;
+      if (!isDrivingScrollRef.current || !matchesDriven) {
         if (smoothScrollRafRef.current) {
           cancelAnimationFrame(smoothScrollRafRef.current);
           smoothScrollRafRef.current = 0;
@@ -279,19 +386,21 @@ export function App() {
 
     currentScrollRef.current = window.scrollY;
     targetScrollRef.current = window.scrollY;
+    lastDrivenYRef.current = window.scrollY;
+    prevDrivenYRef.current = window.scrollY;
     updateScrollEffects(window.scrollY);
 
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('scroll', onNativeScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
-      window.clearTimeout(decayTimer);
+      if (marqueeDecayRaf) cancelAnimationFrame(marqueeDecayRaf);
       if (smoothScrollRafRef.current) cancelAnimationFrame(smoothScrollRafRef.current);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onNativeScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [motionEnabled, menuOpen, selectedProject]);
+  }, [motionEnabled, menuOpen, selectedProject, statementData.totalChars]);
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
@@ -312,27 +421,6 @@ export function App() {
     driveScrollToRef.current(destY);
   };
 
-  // Pre-index all characters grouped by word so mobile wraps cleanly at word boundaries only
-  const statementData = useMemo(() => {
-    let charIndex = 0;
-    const lines = STATEMENT_LINES.map((words) =>
-      words.map((word) => ({
-        chars: Array.from(word).map((ch) => ({
-          ch,
-          idx: charIndex++,
-          isAccentO: ch.toUpperCase() === 'O',
-        })),
-      }))
-    );
-    return { lines, totalChars: charIndex };
-  }, []);
-
-  // Sticky portrait interpolation values (0 = Hero tall center-left, 1 = Info side column)
-  const p = headerScrollProgress;
-  const portraitScale = 1 - p * 0.12;
-  const portraitShiftY = p * 4;
-  const portraitZoom = 1.06 - p * 0.06;
-
   return (
     <div
       className={`site-shell ${preloaderDone ? 'is-loaded' : 'is-preloading'} ${
@@ -347,8 +435,9 @@ export function App() {
       <div className={`preloader ${preloaderDone ? 'is-done' : ''}`} aria-hidden="true">
         <div className="preloader-track">
           <div
+            ref={preloaderFillRef}
             className="preloader-fill"
-            style={{ transform: `scaleX(${preloaderProgress / 100})` }}
+            style={{ transform: motionEnabled ? 'scaleX(0)' : 'scaleX(1)' }}
           />
         </div>
       </div>
@@ -425,26 +514,16 @@ export function App() {
           {/* Continuous Sticky Portrait Sequence Layer */}
           <div className="image-sequence__wrap" aria-hidden="true">
             <div className="image-sequence__sticky">
-              <div
-                className="portrait-stage-frame"
-                style={{
-                  '--scroll-dim': p,
-                  transform: motionEnabled
-                    ? `translate3d(0, ${portraitShiftY}vh, 0) scale(${portraitScale})`
-                    : 'none',
-                } as CSSProperties}
-              >
+              <div ref={portraitFrameRef} className="portrait-stage-frame">
                 <div className="portrait-aura" />
                 <img
+                  ref={portraitImgRef}
                   src="/parth-portrait.jpg"
                   alt=""
                   width={900}
                   height={1200}
                   fetchPriority="high"
                   className="portrait-stage-img"
-                  style={{
-                    transform: motionEnabled ? `scale(${portraitZoom})` : 'none',
-                  }}
                 />
                 <div className="portrait-stage-glaze" />
               </div>
@@ -487,14 +566,7 @@ export function App() {
 
               <div className={`line ${preloaderDone ? 'is-drawn' : ''}`} />
 
-              <h1
-                className="hero-wordmark"
-                style={{
-                  transform: motionEnabled
-                    ? `translate3d(0, ${-heroParallaxY}px, 0)`
-                    : 'none',
-                }}
-              >
+              <h1 ref={heroWordmarkRef} className="hero-wordmark">
                 <span className="hero-wordmark-primary">
                   <StaggerText
                     text="PARTHTHEPALE"
@@ -618,29 +690,19 @@ export function App() {
                   {words.map((wordObj, wIdx) => (
                     <Fragment key={wIdx}>
                       <span className="word-nowrap">
-                        {wordObj.chars.map((item) => {
-                          const waveHead =
-                            statementProgress * (statementData.totalChars + 10) - 3;
-                          const distFromHead = item.idx - waveHead;
-
-                          let toneClass = 'is-dim';
-                          if (distFromHead < -5) {
-                            toneClass = 'is-cream';
-                          } else if (distFromHead <= 0) {
-                            toneClass = 'is-wave-orange';
-                          }
-
-                          return (
-                            <span
-                              key={item.idx}
-                              className={`wave-char ${toneClass} ${
-                                item.isAccentO ? 'mixed-serif-glyph' : ''
-                              }`}
-                            >
-                              {item.ch}
-                            </span>
-                          );
-                        })}
+                        {wordObj.chars.map((item) => (
+                          <span
+                            key={item.idx}
+                            ref={(el) => {
+                              waveCharRefs.current[item.idx] = el;
+                            }}
+                            className={`wave-char ${motionEnabled ? 'is-dim' : 'is-cream'} ${
+                              item.isAccentO ? 'mixed-serif-glyph' : ''
+                            }`}
+                          >
+                            {item.ch}
+                          </span>
+                        ))}
                       </span>
                       {wIdx < words.length - 1 ? ' ' : null}
                     </Fragment>
@@ -683,14 +745,7 @@ export function App() {
             WHAT <MixedTitle text="YOU'RE" accentLetters={['O']} /> HERE{' '}
             <MixedTitle text="FOR" accentLetters={['O']} /> (I GUESS)
           </p>
-          <h2
-            className="heading-extreme"
-            style={{
-              transform: motionEnabled
-                ? `translate3d(0, ${workParallaxY}px, 0)`
-                : 'none',
-            }}
-          >
+          <h2 ref={workHeadingTitleRef} className="heading-extreme">
             <StaggerText
               text="WORK"
               accentLetters={['O']}
@@ -790,12 +845,7 @@ export function App() {
             </div>
 
             <div className="marquee-advanced" aria-hidden="true">
-              <div
-                className="marquee-track"
-                style={{
-                  animationDuration: `${Math.max(8, 19 - marqueeSpeedBoost * 4)}s`,
-                }}
-              >
+              <div ref={marqueeTrackRef} className="marquee-track">
                 {[0, 1, 2, 3].map((copy) => (
                   <span key={copy} className="marquee-text">
                     <MixedTitle text="PARTHTHEPALE" accentLetters={['A']} />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ProjectItem } from '../data/portfolio';
 import { MixedTitle } from './MixedTitle';
 import { StaggerLink } from './StaggerLink';
@@ -8,14 +8,44 @@ interface ProjectModalProps {
   onClose: () => void;
 }
 
+const MODAL_EXIT_MS = 240;
+
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [renderedProject, setRenderedProject] = useState<ProjectItem | null>(project);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (project) {
+      setRenderedProject(project);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setIsOpen(true);
+        return;
+      }
+      const raf = requestAnimationFrame(() => setIsOpen(true));
+      return () => cancelAnimationFrame(raf);
+    }
+
+    setIsOpen(false);
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MODAL_EXIT_MS;
+    const timer = window.setTimeout(() => setRenderedProject(null), delay);
+    return () => window.clearTimeout(timer);
+  }, [project]);
+
+  const activeProject = project ?? renderedProject;
+  const isMounted = Boolean(activeProject);
+
+  useEffect(() => {
+    if (!isMounted) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMounted]);
 
   useEffect(() => {
     if (!project) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     const timer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
     }, 30);
@@ -30,16 +60,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
     window.addEventListener('keydown', handleKey);
     return () => {
       window.clearTimeout(timer);
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
     };
   }, [project, onClose]);
 
-  if (!project) return null;
+  if (!activeProject) return null;
 
   return (
     <div
-      className="project-modal-backdrop"
+      className={`project-modal-backdrop ${isOpen ? 'is-open' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
@@ -49,10 +78,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
         <div className="project-modal-header">
           <div>
             <p className="project-modal-meta">
-              {project.index} / {project.category} / {project.year}
+              {activeProject.index} / {activeProject.category} / {activeProject.year}
             </p>
             <h3 id="project-modal-title" className="project-modal-title">
-              <MixedTitle text={project.title} accentLetters={['O']} />
+              <MixedTitle text={activeProject.title} accentLetters={['O']} />
             </h3>
           </div>
           <button
@@ -68,23 +97,23 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
         <div
           className="project-modal-media"
-          style={{ backgroundColor: project.frameColor }}
+          style={{ backgroundColor: activeProject.frameColor }}
         >
           <img
-            src={project.image}
-            alt={`${project.title} interface preview`}
+            src={activeProject.image}
+            alt={`${activeProject.title} interface preview`}
             width={1200}
             height={760}
           />
         </div>
 
-        <p className="project-modal-summary">{project.summary}</p>
+        <p className="project-modal-summary">{activeProject.summary}</p>
 
         <div className="project-modal-columns">
           <div>
             <h4 className="project-modal-subheading">KEY IMPLEMENTATION</h4>
             <ul className="project-modal-highlights">
-              {project.highlights.map((item) => (
+              {activeProject.highlights.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
@@ -92,7 +121,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
           <div>
             <h4 className="project-modal-subheading">STACK</h4>
             <ul className="project-modal-stack">
-              {project.stack.map((tech) => (
+              {activeProject.stack.map((tech) => (
                 <li key={tech}>{tech}</li>
               ))}
             </ul>
@@ -100,9 +129,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
         </div>
 
         <div className="project-modal-actions">
-          {project.liveUrl && (
+          {activeProject.liveUrl && (
             <a
-              href={project.liveUrl}
+              href={activeProject.liveUrl}
               target="_blank"
               rel="noreferrer"
               className="button-097"
@@ -115,7 +144,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
             </a>
           )}
           <StaggerLink
-            href={project.repoUrl}
+            href={activeProject.repoUrl}
             target="_blank"
             rel="noreferrer"
             text="VIEW SOURCE ON GITHUB"

@@ -32,6 +32,7 @@ html {
   font-family: var(--font-sans);
   scroll-behavior: auto;
   overflow-x: clip;
+  scrollbar-gutter: stable;
   color-scheme: dark;
 }
 
@@ -260,7 +261,7 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   padding: 24px;
-  transition: opacity 0.5s var(--ease-editorial), visibility 0.5s ease;
+  transition: opacity 0.55s var(--ease-editorial), visibility 0.55s ease;
 }
 
 .preloader.is-done {
@@ -281,7 +282,7 @@ button:focus-visible,
   height: 100%;
   background: var(--accent-orange);
   transform-origin: left center;
-  transition: transform 0.08s linear;
+  will-change: transform;
 }
 
 /* Custom Cursor Layer */
@@ -297,35 +298,35 @@ button:focus-visible,
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: blur(2px);
 }
 
 .cursor-dot {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 10px;
-  height: 10px;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   background-color: var(--accent-orange);
+  border: 2px solid transparent;
   opacity: 0;
-  transition: width 0.25s ease, height 0.25s ease, background-color 0.25s ease, opacity 0.25s ease,
-    border-color 0.25s ease;
-  will-change: transform;
+  scale: 0.294;
+  transform-origin: center center;
+  transition: scale 0.28s var(--ease-editorial), background-color 0.22s ease,
+    border-color 0.22s ease, opacity 0.22s ease;
+  will-change: transform, scale, opacity;
 }
 
 .cursor-dot[data-mode='interactive'] {
-  width: 24px;
-  height: 24px;
+  scale: 0.706;
   background-color: rgba(243, 66, 19, 0.35);
-  border: 1.5px solid var(--accent-orange);
+  border-color: var(--accent-orange);
 }
 
 .cursor-dot[data-mode='grab'] {
-  width: 34px;
-  height: 34px;
+  scale: 1;
   background-color: rgba(243, 66, 19, 0.16);
-  border: 1.5px solid var(--accent-orange);
+  border-color: var(--accent-orange);
 }
 
 /* Persistent Fixed Glassmorphic Navbar */
@@ -343,6 +344,7 @@ button:focus-visible,
   opacity: 0;
   transform: translate3d(0, calc(100svh - 100% - 48px), 0);
   transition: transform 0.6s var(--ease-editorial), opacity 0.55s ease;
+  will-change: transform, opacity;
 }
 
 .navbar.is-visible {
@@ -371,7 +373,7 @@ button:focus-visible,
 }
 
 .nav-button:hover {
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
   background: rgba(255, 255, 255, 0.15);
   border-color: rgba(255, 255, 255, 0.28);
 }
@@ -532,6 +534,12 @@ button:focus-visible,
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s var(--ease-editorial);
+}
+
+.is-loaded .image-sequence__wrap {
+  opacity: 1;
 }
 
 .image-sequence__sticky {
@@ -552,12 +560,7 @@ button:focus-visible,
   overflow: hidden;
   transform-origin: center center;
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.75);
-  opacity: 0;
-  transition: opacity 0.85s var(--ease-editorial);
-}
-
-.is-loaded .portrait-stage-frame {
-  opacity: 1;
+  will-change: transform;
 }
 
 .portrait-aura {
@@ -577,7 +580,7 @@ button:focus-visible,
   object-position: center 22%;
   display: block;
   filter: contrast(1.1) saturate(1.08) brightness(0.9);
-  transition: transform 0.2s linear;
+  will-change: transform;
 }
 
 .portrait-stage-glaze {
@@ -818,7 +821,7 @@ button:focus-visible,
 
 .button-097:hover .button-097__text,
 .button-097:focus-visible .button-097__text {
-  transform: translateX(-10px);
+  transform: translate3d(-10px, 0, 0);
   opacity: 0;
 }
 
@@ -843,7 +846,7 @@ button:focus-visible,
 
 .wave-char {
   display: inline-block;
-  transition: color 0.16s linear;
+  transition: color 0.28s var(--ease-editorial);
 }
 
 .wave-char.is-dim {
@@ -1009,16 +1012,12 @@ button:focus-visible,
   padding: 20px;
   background: rgba(11, 11, 11, 0.86);
   backdrop-filter: blur(12px);
-  animation: modalFadeIn 0.28s ease both;
+  opacity: 0;
+  transition: opacity 0.24s var(--ease-editorial);
 }
 
-@keyframes modalFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.project-modal-backdrop.is-open {
+  opacity: 1;
 }
 
 .project-modal-panel {
@@ -1029,18 +1028,15 @@ button:focus-visible,
   border: 1px solid var(--bg-border);
   background: #111111;
   padding: clamp(20px, 3vw, 34px);
-  animation: modalSlideUp 0.38s var(--ease-editorial) both;
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.985);
+  transition: opacity 0.28s var(--ease-editorial), transform 0.34s var(--ease-editorial);
+  will-change: transform, opacity;
 }
 
-@keyframes modalSlideUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+.project-modal-backdrop.is-open .project-modal-panel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .project-modal-header {
@@ -1318,10 +1314,6 @@ button:focus-visible,
     opacity: calc(1 - var(--scroll-dim, 0) * 0.65);
   }
 
-  .is-loaded .portrait-stage-frame {
-    opacity: calc(1 - var(--scroll-dim, 0) * 0.65);
-  }
-
   .section__header {
     padding-bottom: 92px;
   }
@@ -1507,7 +1499,12 @@ button:focus-visible,
   .navbar,
   .menu-overlay,
   .menu-overlay-item,
-  .menu-dot {
+  .menu-dot,
+  .cursor-dot,
+  .image-sequence__wrap,
+  .wave-char,
+  .project-modal-backdrop,
+  .project-modal-panel {
     transition: none !important;
   }
 }
