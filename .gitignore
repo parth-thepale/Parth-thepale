@@ -3,3 +3,6 @@ dist
 .vercel
 .playwright-cli
 *.local
+
+.vercel
+.env*
