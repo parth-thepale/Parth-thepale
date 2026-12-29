@@ -9,123 +9,188 @@ interface WorkCylinder3DProps {
   onSelectProject: (project: ProjectItem) => void;
 }
 
-const CARD_VERTEX_SHADER = `
+const CARD_TEX_W = 1600;
+const CARD_TEX_H = 920;
+const CARD_ASPECT = CARD_TEX_W / CARD_TEX_H;
+// Inner preview window preserves exact 16:10 (1.60) ratio matching every project screenshot
+const INNER_PAD_X = 240;
+const INNER_PAD_Y = 110;
+const INNER_W = CARD_TEX_W - INNER_PAD_X * 2;
+const INNER_H = CARD_TEX_H - INNER_PAD_Y * 2;
+
+const CARD_GAP_RATIO = 0.065;
+const LENS_AXIS_OFFSET_Y = -0.04;
+
+// Shared optical concave glass mapping used identically in Pass 2 GLSL and pointer hit-testing
+function distortScreenUv(u: number, v: number, aspect: number): [number, number] {
+  const px = u * 2 - 1;
+  const py = v * 2 - 1;
+  const qx = px;
+  const qy = py - LENS_AXIS_OFFSET_Y;
+  const x2 = qx * qx;
+  const x4 = x2 * x2;
+  const y2 = qy * qy;
+  const wideFactor = Math.max(0.0, Math.min(1.0, (aspect - 0.6) / 0.9));
+  const flareY = 1.0 + (0.22 * x2 + 0.56 * x4) * (0.3 + 0.78 * wideFactor);
+  const flareX = 1.0 + (0.025 * x2 + 0.085 * y2 * x2) * (0.35 + 0.55 * wideFactor);
+  return [(qx / flareX) * 0.5 + 0.5, (qy / flareY + LENS_AXIS_OFFSET_Y) * 0.5 + 0.5];
+}
+
+const LENS_VERTEX_SHADER = `
   varying vec2 vUv;
-  uniform float uBend;
   void main() {
     vUv = uv;
-    vec3 pos = position;
-    float angle = pos.x * 0.24;
-    pos.z += (1.0 - cos(angle)) * uBend;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = vec4(position.xy, 0.0, 1.0);
   }
 `;
 
-const CARD_FRAGMENT_SHADER = `
-  uniform sampler2D uMap;
-  uniform float uOffset;
-  uniform float uTime;
+const LENS_FRAGMENT_SHADER = `
+  uniform sampler2D uSceneTex;
+  uniform float uAspect;
+  uniform float uAxisOffsetY;
   varying vec2 vUv;
 
+  vec2 distortUv(vec2 uv) {
+    vec2 p = uv * 2.0 - 1.0;
+    vec2 q = vec2(p.x, p.y - uAxisOffsetY);
+    float x2 = q.x * q.x;
+    float x4 = x2 * x2;
+    float y2 = q.y * q.y;
+    float wideFactor = clamp((uAspect - 0.6) / 0.9, 0.0, 1.0);
+    // Keep the active card interior nearly flat; flare smoothly along outer lens shoulders
+    float flareY = 1.0 + (0.22 * x2 + 0.56 * x4) * mix(0.30, 1.08, wideFactor);
+    float flareX = 1.0 + (0.025 * x2 + 0.085 * y2 * x2) * mix(0.35, 0.90, wideFactor);
+    return vec2(q.x / flareX, q.y / flareY + uAxisOffsetY) * 0.5 + 0.5;
+  }
+
+  vec3 sampleScene(vec2 uv) {
+    vec2 dUv = distortUv(uv);
+    float inside =
+      step(0.0, dUv.x) * step(dUv.x, 1.0) *
+      step(0.0, dUv.y) * step(dUv.y, 1.0);
+    vec3 bg = vec3(0.043137, 0.043137, 0.043137);
+    return mix(bg, texture2D(uSceneTex, clamp(dUv, 0.0, 1.0)).rgb, inside);
+  }
+
   void main() {
-    float dist = abs(uOffset);
-    float shift = min(0.032, dist * 0.013);
+    vec2 p = vUv * 2.0 - 1.0;
+    vec2 q = vec2(p.x, p.y - uAxisOffsetY);
+    float wideFactor = clamp((uAspect - 0.6) / 0.9, 0.0, 1.0);
+    float edgeX = abs(q.x);
 
-    // Chromatic glass refraction on neighboring curved panels
-    vec2 uvR = clamp(vUv + vec2(shift, 0.0), 0.002, 0.998);
-    vec2 uvG = clamp(vUv, 0.002, 0.998);
-    vec2 uvB = clamp(vUv - vec2(shift, 0.0), 0.002, 0.998);
+    // Keep the single centered card razor sharp on narrow mobile; refract outer shoulders on desktop
+    float fxStart = mix(0.84, 0.56, wideFactor);
+    float blurStart = mix(0.86, 0.58, wideFactor);
+    float chromaAmt = pow(smoothstep(fxStart, 1.0, edgeX), 1.7) * 0.013 * mix(0.28, 1.0, wideFactor);
+    vec2 chromaDir = normalize(vec2(q.x, q.y * 0.22) + vec2(0.0001, 0.0));
+    float blurAmt = pow(smoothstep(blurStart, 1.0, edgeX), 1.55) * 0.012 * mix(0.25, 1.0, wideFactor);
 
-    float r = texture2D(uMap, uvR).r;
-    float g = texture2D(uMap, uvG).g;
-    float b = texture2D(uMap, uvB).b;
-    vec3 color = vec3(r, g, b);
+    vec3 color;
+    if (blurAmt > 0.0003) {
+      vec3 acc = vec3(0.0);
+      float totalW = 0.0;
+      for (int i = -3; i <= 3; i++) {
+        float t = float(i) / 3.0;
+        float w = exp(-2.2 * t * t);
+        vec2 base = vUv + chromaDir * (t * blurAmt);
+        float r = sampleScene(base + chromaDir * chromaAmt).r;
+        float g = sampleScene(base).g;
+        float b = sampleScene(base - chromaDir * chromaAmt).b;
+        acc += vec3(r, g, b) * w;
+        totalW += w;
+      }
+      color = acc / totalW;
+    } else if (chromaAmt > 0.0002) {
+      float r = sampleScene(vUv + chromaDir * chromaAmt).r;
+      float g = sampleScene(vUv).g;
+      float b = sampleScene(vUv - chromaDir * chromaAmt).b;
+      color = vec3(r, g, b);
+    } else {
+      color = sampleScene(vUv);
+    }
 
-    // Subtle liquid glass bevel highlight, diagonal sweep & restrained bottom-right orange corner fade
-    float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
-    float edgeY = smoothstep(0.0, 0.028, vUv.y) * smoothstep(1.0, 0.972, vUv.y);
-    float edgeMask = edgeX * edgeY;
-    float rimMask = 1.0 - edgeMask;
+    vec3 bg = vec3(0.043137, 0.043137, 0.043137);
+    // Soft lateral and top/bottom fades prevent hard seams where curved wings approach section bounds
+    float sideVignette = smoothstep(0.80, 1.05, edgeX) * mix(0.24, 0.56, wideFactor);
+    float vertFade = smoothstep(0.86, 1.0, abs(p.y)) * 0.88;
+    color = mix(color, bg, max(sideVignette, vertFade));
 
-    vec2 topLeftDist = vec2(vUv.x, 1.0 - vUv.y);
-    float topLeftSheen = exp(-dot(topLeftDist, topLeftDist) * 6.5);
-    vec2 botRightDist = vec2(1.0 - vUv.x, vUv.y);
-    float orangeCorner = exp(-dot(botRightDist, botRightDist) * 5.2);
+    // Fine glass dome rim: tall oval perimeter on portrait mobile, whisper-subtle edge glint on desktop
+    float mobileMask = 1.0 - smoothstep(0.72, 1.02, uAspect);
+    float ovalDist = length(vec2(p.x * 0.98, p.y * 0.98));
+    float ovalRim = exp(-pow((ovalDist - 0.985) / 0.018, 2.0)) * 0.068 * mobileMask;
+    float ovalDarken = smoothstep(0.985, 1.08, ovalDist) * 0.42 * mobileMask;
+    float desktopShoulderRim =
+      exp(-pow((edgeX - 0.99) / 0.022, 2.0)) * (1.0 - mobileMask) * 0.026;
 
-    float glassRim = rimMask * (0.14 + topLeftSheen * 0.14);
-    float sweep = smoothstep(0.22, 0.86, sin(vUv.x * 2.9 + vUv.y * 1.5 + uTime * 0.35) * 0.5 + 0.5) * 0.045;
-    vec3 emberTint = vec3(0.953, 0.259, 0.075);
+    color = mix(color, bg, ovalDarken);
+    color += vec3(0.91, 0.88, 0.84) * (ovalRim + desktopShoulderRim);
 
-    float focus = clamp(1.0 - dist * 0.22, 0.44, 1.0);
-    color = color * focus
-      + vec3(glassRim + sweep * focus)
-      + emberTint * (orangeCorner * 0.075 * focus + rimMask * orangeCorner * 0.34);
-
-    vec2 corner = abs(vUv - 0.5) * 2.0;
-    float d = length(max(corner - vec2(0.96, 0.94), 0.0));
-    float cornerAlpha = 1.0 - smoothstep(0.028, 0.05, d);
-    // Smoothly dissolve panels wrapping behind the 4-item cyclic arc
-    float arcFade = 1.0 - smoothstep(1.55, 1.95, dist);
-
-    gl_FragColor = vec4(color, cornerAlpha * arcFade);
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
-function createCardTexture(project: ProjectItem, onReady?: () => void): THREE.CanvasTexture {
+function createCardTexture(
+  project: ProjectItem,
+  maxAnisotropy: number,
+  onReady?: () => void
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1440;
-  canvas.height = 900;
+  canvas.width = CARD_TEX_W;
+  canvas.height = CARD_TEX_H;
   const ctx = canvas.getContext('2d')!;
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
+  // Keep sRGB bytes untouched through the offscreen render target and raw lens pass
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
 
   const paintBase = (img?: HTMLImageElement) => {
-    ctx.fillStyle = project.frameColor;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Bright studio radial glow behind the inset mockup so panels pop against #0B0B0B
-    const grad = ctx.createRadialGradient(
-      canvas.width * 0.32,
-      canvas.height * 0.22,
-      40,
-      canvas.width * 0.5,
-      canvas.height * 0.55,
-      canvas.width * 0.82
-    );
-    grad.addColorStop(0, 'rgba(231, 225, 215, 0.34)');
-    grad.addColorStop(0.5, 'rgba(243, 66, 19, 0.14)');
-    grad.addColorStop(1, 'rgba(11, 11, 11, 0.45)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const isDarkFrame = project.frameColor.toUpperCase() === '#0B0B0C';
+    ctx.fillStyle = isDarkFrame ? '#202024' : project.frameColor;
+    ctx.fillRect(0, 0, CARD_TEX_W, CARD_TEX_H);
 
     if (img) {
-      const padX = 136;
-      const padY = 112;
-      const targetW = canvas.width - padX * 2;
-      const targetH = canvas.height - padY * 2;
+      // Lift dark plates with a subtle moody studio sheen + blurred bleed so outer curves read clearly against #0B0B0B
+      if (isDarkFrame) {
+        const slateGrad = ctx.createLinearGradient(0, 0, CARD_TEX_W, CARD_TEX_H);
+        slateGrad.addColorStop(0, '#292A2F');
+        slateGrad.addColorStop(0.5, '#1D1E22');
+        slateGrad.addColorStop(1, '#262426');
+        ctx.fillStyle = slateGrad;
+        ctx.fillRect(0, 0, CARD_TEX_W, CARD_TEX_H);
 
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        try {
+          ctx.filter = 'blur(24px) brightness(0.95) saturate(1.1)';
+        } catch {
+          ctx.globalAlpha = 0.25;
+        }
+        const coverScale = Math.max(
+          (CARD_TEX_W * 1.12) / Math.max(1, img.naturalWidth),
+          (CARD_TEX_H * 1.12) / Math.max(1, img.naturalHeight)
+        );
+        const bw = img.naturalWidth * coverScale;
+        const bh = img.naturalHeight * coverScale;
+        ctx.drawImage(img, (CARD_TEX_W - bw) / 2, (CARD_TEX_H - bh) / 2, bw, bh);
+        ctx.restore();
+      }
+
+      // Sharp-cornered editorial preview inset matching tomdekoning.work
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
-      ctx.shadowBlur = 50;
-      ctx.shadowOffsetY = 24;
-
-      const r = 14;
-      ctx.beginPath();
-      ctx.roundRect(padX, padY, targetW, targetH, r);
+      ctx.shadowColor = isDarkFrame ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.16)';
+      ctx.shadowBlur = isDarkFrame ? 32 : 20;
+      ctx.shadowOffsetY = isDarkFrame ? 14 : 8;
       ctx.fillStyle = '#0B0B0B';
-      ctx.fill();
+      ctx.fillRect(INNER_PAD_X, INNER_PAD_Y, INNER_W, INNER_H);
       ctx.restore();
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(padX, padY, targetW, targetH, r);
-      ctx.clip();
-
       const imgAspect = img.naturalWidth / Math.max(1, img.naturalHeight);
-      const boxAspect = targetW / targetH;
+      const boxAspect = INNER_W / INNER_H;
       let sx = 0;
       let sy = 0;
       let sw = img.naturalWidth;
@@ -135,15 +200,14 @@ function createCardTexture(project: ProjectItem, onReady?: () => void): THREE.Ca
         sx = (img.naturalWidth - sw) / 2;
       } else {
         sh = img.naturalWidth / boxAspect;
-        sy = 0;
       }
-      ctx.drawImage(img, sx, sy, sw, sh, padX, padY, targetW, targetH);
-      ctx.restore();
+      ctx.drawImage(img, sx, sy, sw, sh, INNER_PAD_X, INNER_PAD_Y, INNER_W, INNER_H);
     } else {
-      ctx.fillStyle = 'rgba(231, 225, 215, 0.9)';
-      ctx.font = '500 52px Inter, sans-serif';
+      ctx.fillStyle = isDarkFrame ? 'rgba(231, 225, 215, 0.85)' : 'rgba(11, 11, 11, 0.7)';
+      ctx.font = '500 54px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(project.title, canvas.width / 2, canvas.height / 2);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(project.title, CARD_TEX_W / 2, CARD_TEX_H / 2);
     }
 
     texture.needsUpdate = true;
@@ -169,6 +233,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
   const [webglSupported, setWebglSupported] = useState(true);
   const targetIndexRef = useRef(0);
   const activeIndexRef = useRef(0);
+  const wakeRef = useRef<() => void>(() => {});
   const total = projects.length;
 
   const goTo = (nextIdx: number) => {
@@ -176,6 +241,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     const normalized = ((Math.round(nextIdx) % total) + total) % total;
     activeIndexRef.current = normalized;
     setActiveIndex(normalized);
+    wakeRef.current();
   };
 
   const step = (delta: number) => {
@@ -194,7 +260,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        alpha: true,
+        alpha: false,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -203,46 +269,93 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     }
 
     setWebglSupported(true);
-    const width = container.clientWidth || 1280;
-    const height = container.clientHeight || 720;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, height, false);
+    const initialW = container.clientWidth || 1280;
+    const initialH = container.clientHeight || 720;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(initialW, initialH, false);
+    renderer.setClearColor(
+      new THREE.Color().setRGB(11 / 255, 11 / 255, 11 / 255, THREE.LinearSRGBColorSpace),
+      1
+    );
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
+    // Pass 1: flat horizontal card strip rendered cleanly to an offscreen target
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0, 5.8);
+    const orthoCamera = new THREE.OrthographicCamera(
+      -initialW / 2,
+      initialW / 2,
+      initialH / 2,
+      -initialH / 2,
+      -10,
+      10
+    );
+    orthoCamera.position.z = 1;
+
+    const sceneRT = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.floor(initialW * dpr)),
+      Math.max(1, Math.floor(initialH * dpr)),
+      {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        depthBuffer: false,
+        stencilBuffer: false,
+      }
+    );
+
+    // Pass 2: full-screen concave optical glass lens with chromatic shoulder refraction
+    const postScene = new THREE.Scene();
+    const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const lensMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uSceneTex: { value: sceneRT.texture },
+        uAspect: { value: initialW / Math.max(1, initialH) },
+        uAxisOffsetY: { value: LENS_AXIS_OFFSET_Y },
+      },
+      vertexShader: LENS_VERTEX_SHADER,
+      fragmentShader: LENS_FRAGMENT_SHADER,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quadGeo = new THREE.PlaneGeometry(2, 2);
+    const quadMesh = new THREE.Mesh(quadGeo, lensMaterial);
+    postScene.add(quadMesh);
+
+    const cardGeo = new THREE.PlaneGeometry(1, 1);
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
     let inViewport = true;
     let rafId = 0;
     let lastTime = performance.now();
     let virtualIdx = targetIndexRef.current;
+    let viewportH = initialH;
+    let cardW = 700;
+    let cardH = cardW / CARD_ASPECT;
+    let cardStep = cardW * (1 + CARD_GAP_RATIO);
     let sceneReady = false;
 
-    const geometry = new THREE.PlaneGeometry(6.1, 3.8, 44, 18);
     const textures = projects.map((p) =>
-      createCardTexture(p, () => {
-        if (sceneReady && !rafId) renderFrame(performance.now());
+      createCardTexture(p, maxAniso, () => {
+        if (sceneReady) wakeLoop();
       })
     );
 
-    const meshes = projects.map((_, idx) => {
-      const mat = new THREE.ShaderMaterial({
-        uniforms: {
-          uMap: { value: textures[idx] },
-          uBend: { value: 2.35 },
-          uOffset: { value: 0 },
-          uTime: { value: 0 },
-        },
-        vertexShader: CARD_VERTEX_SHADER,
-        fragmentShader: CARD_FRAGMENT_SHADER,
-        transparent: true,
-      });
-      const mesh = new THREE.Mesh(geometry, mat);
+    const materials = textures.map(
+      (tex) =>
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          toneMapped: false,
+        })
+    );
+
+    const meshes = materials.map((mat, idx) => {
+      const mesh = new THREE.Mesh(cardGeo, mat);
       mesh.userData = { index: idx };
       scene.add(mesh);
       return mesh;
@@ -255,81 +368,138 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     let isDragging = false;
     let dragStartX = 0;
     let dragStartTarget = 0;
+    let lastPointerX = 0;
+    let lastPointerTime = 0;
+    let velocityCardsPerSec = 0;
     let movedDist = 0;
     let wheelCooldown = 0;
 
-    function renderFrame(now: number) {
-      const dt = Math.min(0.16, Math.max(0.004, (now - lastTime) * 0.001));
+    function layoutAndRender(now: number): boolean {
+      const dt = Math.min(0.06, Math.max(0.004, (now - lastTime) * 0.001));
       lastTime = now;
-      const lerpAlpha = 1 - Math.exp(-9.0 * dt);
-      virtualIdx += (targetIndexRef.current - virtualIdx) * lerpAlpha;
-      if (Math.abs(targetIndexRef.current - virtualIdx) < 0.0015) {
+      const damp = isDragging ? 18 : 9.2;
+      const alpha = 1 - Math.exp(-damp * dt);
+      virtualIdx += (targetIndexRef.current - virtualIdx) * alpha;
+      const settled = !isDragging && Math.abs(targetIndexRef.current - virtualIdx) < 0.0008;
+      if (settled) {
         virtualIdx = targetIndexRef.current;
       }
-      const radius = 8.4;
 
-      meshes.forEach((mesh, idx) => {
+      const centerY = LENS_AXIS_OFFSET_Y * (viewportH * 0.5);
+      for (let idx = 0; idx < total; idx++) {
         let rel = idx - virtualIdx;
         rel = ((((rel + total / 2) % total) + total) % total) - total / 2;
+        const mesh = meshes[idx];
+        mesh.scale.set(cardW, cardH, 1);
+        mesh.position.set(rel * cardStep, centerY, 0);
+        mesh.visible = Math.abs(rel) < 2.45;
+      }
 
-        const theta = rel * 0.78;
-        mesh.position.x = Math.sin(theta) * radius;
-        mesh.position.z = (Math.cos(theta) - 1) * radius;
-        mesh.position.y = Math.sin(now * 0.0011 + idx * 0.7) * 0.02;
-        mesh.rotation.y = -theta;
+      renderer.setRenderTarget(sceneRT);
+      renderer.clear();
+      renderer.render(scene, orthoCamera);
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCamera);
 
-        const mat = mesh.material as THREE.ShaderMaterial;
-        mat.uniforms.uOffset.value = rel;
-        mat.uniforms.uTime.value = now * 0.001;
-        mesh.visible = Math.abs(rel) < 1.96;
-      });
-
-      renderer.render(scene, camera);
+      return settled;
     }
+
+    const animate = (now: number) => {
+      const settled = layoutAndRender(now);
+      if (inViewport && !settled) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const wakeLoop = () => {
+      if (rafId || !inViewport) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+
+    const stopLoop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    wakeRef.current = wakeLoop;
 
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth || 1280;
       const h = container.clientHeight || 720;
-      const aspect = w / Math.max(1, h);
-      const fov = w < 640 ? 48 : 40;
-      camera.aspect = aspect;
-      camera.fov = fov;
-      const halfRad = (fov * Math.PI) / 360;
-      const tanHalf = Math.tan(halfRad);
-      // Fit both width and height cleanly across ultrawide, laptop, tablet, and mobile viewports
-      const minZForWidth = 6.2 / (2 * tanHalf * Math.max(0.62, aspect));
-      const minZForHeight = 4.55 / (2 * tanHalf);
-      camera.position.z = Math.max(w < 640 ? 6.8 : 5.55, minZForWidth, minZForHeight);
-      camera.updateProjectionMatrix();
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewportH = h;
+
+      // Keep flanking neighbors clearly visible next to the active plate across desktop, square, and mobile panes
+      const widthCap = w < 640 ? w * 0.8 : w * 0.68;
+      const heightCap = h * (w < 640 ? 0.46 : 0.5) * CARD_ASPECT;
+      cardW = Math.max(220, Math.min(widthCap, heightCap));
+      cardH = cardW / CARD_ASPECT;
+      cardStep = cardW * (1 + (w < 640 ? 0.16 : CARD_GAP_RATIO));
+
+      orthoCamera.left = -w / 2;
+      orthoCamera.right = w / 2;
+      orthoCamera.top = h / 2;
+      orthoCamera.bottom = -h / 2;
+      orthoCamera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(nextDpr);
       renderer.setSize(w, h, false);
-      if (!rafId) renderFrame(performance.now());
+      sceneRT.setSize(Math.max(1, Math.floor(w * nextDpr)), Math.max(1, Math.floor(h * nextDpr)));
+      lensMaterial.uniforms.uAspect.value = w / Math.max(1, h);
+
+      layoutAndRender(performance.now());
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      isDragging = true;
-      dragStartX = e.clientX;
-      dragStartTarget = targetIndexRef.current;
-      movedDist = 0;
-      container.setPointerCapture(e.pointerId);
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
-      const dx = e.clientX - dragStartX;
-      movedDist = Math.max(movedDist, Math.abs(dx));
-      const sensitivity = container.clientWidth < 640 ? 200 : 300;
-      targetIndexRef.current = dragStartTarget - dx / sensitivity;
-      const normalized = ((Math.round(targetIndexRef.current) % total) + total) % total;
+    const syncActiveFromTarget = (idx: number) => {
+      const normalized = ((Math.round(idx) % total) + total) % total;
       if (normalized !== activeIndexRef.current) {
         activeIndexRef.current = normalized;
         setActiveIndex(normalized);
       }
     };
 
+    const onPointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartTarget = targetIndexRef.current;
+      lastPointerX = e.clientX;
+      lastPointerTime = performance.now();
+      velocityCardsPerSec = 0;
+      movedDist = 0;
+      container.setAttribute('data-cursor', 'grabbing');
+      container.classList.add('is-grabbing');
+      container.setPointerCapture(e.pointerId);
+      wakeLoop();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      const now = performance.now();
+      const dx = e.clientX - dragStartX;
+      const dt = Math.max(0.004, (now - lastPointerTime) * 0.001);
+      const stepDx = e.clientX - lastPointerX;
+      lastPointerX = e.clientX;
+      lastPointerTime = now;
+
+      movedDist = Math.max(movedDist, Math.abs(dx));
+      const instantVel = -(stepDx / Math.max(120, cardStep)) / dt;
+      velocityCardsPerSec = velocityCardsPerSec * 0.55 + instantVel * 0.45;
+
+      targetIndexRef.current = dragStartTarget - dx / Math.max(120, cardStep);
+      syncActiveFromTarget(targetIndexRef.current);
+      wakeLoop();
+    };
+
     const onPointerUp = (e: PointerEvent) => {
       if (!isDragging) return;
       isDragging = false;
+      container.setAttribute('data-cursor', 'grab');
+      container.classList.remove('is-grabbing');
       try {
         container.releasePointerCapture(e.pointerId);
       } catch {
@@ -338,9 +508,12 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
 
       if (movedDist < 12) {
         const rect = container.getBoundingClientRect();
-        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(pointerNdc, camera);
+        const u = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const v = 1 - (e.clientY - rect.top) / Math.max(1, rect.height);
+        const [srcU, srcV] = distortScreenUv(u, v, rect.width / Math.max(1, rect.height));
+        pointerNdc.x = srcU * 2 - 1;
+        pointerNdc.y = srcV * 2 - 1;
+        raycaster.setFromCamera(pointerNdc, orthoCamera);
         const hits = raycaster.intersectObjects(meshes);
         if (hits.length > 0) {
           const hitIndex = hits[0].object.userData.index as number;
@@ -353,9 +526,18 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
             goTo(Math.round(targetIndexRef.current) + delta);
           }
         }
-      } else {
-        targetIndexRef.current = Math.round(targetIndexRef.current);
+        return;
       }
+
+      // Momentum glide snapped to nearest card
+      const momentum = Math.max(-1.6, Math.min(1.6, velocityCardsPerSec * 0.16));
+      let snapped = Math.round(targetIndexRef.current + momentum);
+      const base = Math.round(dragStartTarget);
+      const dragCards = targetIndexRef.current - dragStartTarget;
+      if (snapped === base && Math.abs(dragCards) > 0.18) {
+        snapped = base + Math.sign(dragCards);
+      }
+      goTo(snapped);
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -369,33 +551,12 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       }
     };
 
-    const animate = (now: number) => {
-      renderFrame(now);
-      if (inViewport) {
-        rafId = requestAnimationFrame(animate);
-      } else {
-        rafId = 0;
-      }
-    };
-
-    const startLoop = () => {
-      if (rafId || !inViewport) return;
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(animate);
-    };
-
-    const stopLoop = () => {
-      if (!rafId) return;
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    };
-
     const resizeObs = new ResizeObserver(() => handleResize());
     resizeObs.observe(container);
     const viewObs = new IntersectionObserver(
       ([entry]) => {
         inViewport = entry.isIntersecting;
-        if (inViewport) startLoop();
+        if (inViewport) wakeLoop();
         else stopLoop();
       },
       { rootMargin: '240px 0px' }
@@ -410,11 +571,9 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
     container.addEventListener('pointercancel', onPointerUp);
     container.addEventListener('wheel', onWheel, { passive: false });
 
-    renderFrame(performance.now());
-    startLoop();
-
     return () => {
       stopLoop();
+      wakeRef.current = () => {};
       viewObs.disconnect();
       resizeObs.disconnect();
       window.removeEventListener('resize', handleResize);
@@ -423,9 +582,12 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('wheel', onWheel);
-      geometry.dispose();
+      cardGeo.dispose();
+      quadGeo.dispose();
+      sceneRT.dispose();
       textures.forEach((t) => t.dispose());
-      meshes.forEach((m) => (m.material as THREE.ShaderMaterial).dispose());
+      materials.forEach((m) => m.dispose());
+      lensMaterial.dispose();
       renderer.dispose();
     };
   }, [projects, total, motionEnabled, onSelectProject]);
@@ -460,7 +622,7 @@ export const WorkCylinder3D: React.FC<WorkCylinder3DProps> = ({
           tabIndex={0}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Interactive 3D curved project showcase. Drag sideways, use left or right arrow keys to browse, and press Enter or click the centered project to view details."
+          aria-label="Interactive curved glass project showcase. Drag sideways, click side cards or use left and right arrow keys to browse, and press Enter or click the centered project to view details."
           data-cursor="grab"
           className="glass-carousel__canvas"
           onKeyDown={handleKeyDown}
