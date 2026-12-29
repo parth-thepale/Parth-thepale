@@ -50,7 +50,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'DEVTOOL / GITHUB EXPLORER',
     year: '2026',
     image: '/projects/repology.png',
-    frameColor: '#0E2430',
+    frameColor: '#0B0B0C',
     accentColor: '#F34213',
     summary:
       'Dark-mode GitHub repository orientation platform helping developers map large file trees, setup paths, and open-source entry points before cloning.',
@@ -65,13 +65,34 @@ export const PROJECTS: ProjectItem[] = [
     repoUrl: 'https://github.com/parth-thepale/Repology',
   },
   {
-    id: 'techknow',
+    id: 'bmw-m340i',
     index: '02',
+    title: 'BMW M340i',
+    category: 'INTERACTIVE / EDITORIAL STORY',
+    year: '2026',
+    image: '/projects/bmw-m340i.png',
+    frameColor: '#C9828F',
+    accentColor: '#F34213',
+    summary:
+      'Scroll-driven illustrated automotive story celebrating the BMW M340i across twelve hand-painted gouache chapters, B58 engineering specs, and interactive heritage timelines.',
+    highlights: [
+      'Scroll-choreographed HTML5 canvas sequence weaving 12 gouache-illustrated scenes with parallax clouds and mist.',
+      'Four interactive chapters (Exterior, Powertrain, Cockpit, Journey) with expandable preview navigation and frosted B58 spec callouts.',
+      'Story note cards paired with a reference photograph modal viewer and a 7-generation BMW 3 Series heritage timeline.',
+      'Deep twilight-plum and rose-dawn design system pairing Climate Crisis, Gasoek One, Syncopate, and Anek Latin typography.',
+    ],
+    stack: ['HTML5 Canvas', 'JavaScript (ES6+)', 'CSS3', 'Vite', 'Vercel'],
+    liveUrl: 'https://bmw-m340i.vercel.app',
+    repoUrl: 'https://github.com/parth-thepale',
+  },
+  {
+    id: 'techknow',
+    index: '03',
     title: 'TECHKNOW',
     category: 'INTELLIGENCE / WEB APP',
     year: '2026',
     image: '/projects/techknow.png',
-    frameColor: '#121D2E',
+    frameColor: '#0B0B0C',
     accentColor: '#F34213',
     summary:
       'Minimal "Signal Over Noise" technology intelligence radar aggregating open technology RSS feeds and regional briefings for rapid scanning.',
@@ -86,7 +107,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'learnmate',
-    index: '03',
+    index: '04',
     title: 'LEARNMATE',
     category: 'MULTI-AGENT AI / PLATFORM',
     year: '2026',
@@ -106,7 +127,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'audora',
-    index: '04',
+    index: '05',
     title: 'AUDORA',
     category: 'PRODUCT UI / READING',
     year: '2026',
