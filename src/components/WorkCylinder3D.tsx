@@ -115,16 +115,12 @@ const LENS_FRAGMENT_SHADER = `
     float vertFade = smoothstep(0.86, 1.0, abs(p.y)) * 0.88;
     color = mix(color, bg, max(sideVignette, vertFade));
 
-    // Fine glass dome rim: tall oval perimeter on portrait mobile, whisper-subtle edge glint on desktop
-    float mobileMask = 1.0 - smoothstep(0.72, 1.02, uAspect);
-    float ovalDist = length(vec2(p.x * 0.98, p.y * 0.98));
-    float ovalRim = exp(-pow((ovalDist - 0.985) / 0.018, 2.0)) * 0.068 * mobileMask;
-    float ovalDarken = smoothstep(0.985, 1.08, ovalDist) * 0.42 * mobileMask;
+    // Whisper-subtle edge glint on wide desktop shoulders only (no oval ring on portrait mobile)
+    float desktopMask = smoothstep(0.72, 1.02, uAspect);
     float desktopShoulderRim =
-      exp(-pow((edgeX - 0.99) / 0.022, 2.0)) * (1.0 - mobileMask) * 0.026;
+      exp(-pow((edgeX - 0.99) / 0.022, 2.0)) * desktopMask * 0.026;
 
-    color = mix(color, bg, ovalDarken);
-    color += vec3(0.91, 0.88, 0.84) * (ovalRim + desktopShoulderRim);
+    color += vec3(0.91, 0.88, 0.84) * desktopShoulderRim;
 
     gl_FragColor = vec4(color, 1.0);
   }

@@ -257,7 +257,7 @@ export function App() {
         if (workEl && motionEnabled) {
           const rect = workEl.getBoundingClientRect();
           const centered = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-          const workY = Math.max(-36, Math.min(36, centered * 28));
+          const workY = Math.max(-20, Math.min(14, centered * 18));
           workHeadingTitleRef.current.style.transform = `translate3d(0, ${workY.toFixed(2)}px, 0)`;
         } else {
           workHeadingTitleRef.current.style.transform = 'none';
